@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Dersler - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-book"></i> Dersler</h2>
+    {% if current_user.is_admin() or current_user.is_department_officer() %}
+    <a href="{{ url_for('courses.add_course') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Yeni Ders Ekle
+    </a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if courses %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Ders Kodu</th>
+                        <th>Ders Adı</th>
+                        <th>Bölümler</th>
+                        <th>Sınıf</th>
+                        <th>Öğretim Üyesi</th>
+                        <th>Öğrenci Sayısı</th>
+                        <th>Sınav Süresi</th>
+                        <th>Sınav Türü</th>
+                        <th>Sınav Durumu</th>
+                        {% if current_user.is_admin() or current_user.is_department_officer() %}
+                        <th>İşlemler</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in courses %}
+                        <tr>
+                            <td><strong>{{ course.code }}</strong></td>
+                            <td>{{ course.name }}</td>
+                            <td>
+                                {% if course.departments|length > 0 %}
+                                    <small>{{ course.get_department_names() }}</small>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% for level in course.get_grade_levels() %}
+                                    <span class="badge bg-info me-1">{{ level }}. Sınıf</span>
+                                {% endfor %}
+                            </td>
+                            <td>{{ course.instructor.user.full_name if course.instructor and course.instructor.user else 'N/A' }}</td>
+                            <td>{{ course.student_count }}</td>
+                            <td>{{ course.exam_duration }} dk</td>
+                            <td>{{ course.exam_type }}</td>
+                            <td>
+                                {% if course.has_exam %}
+                                    <span class="badge bg-success">Sınav Var</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Sınav Yok</span>
+                                {% endif %}
+                            </td>
+                        {% if current_user.is_admin() or current_user.is_department_officer() %}
+                        <td>
+                            <a href="{{ url_for('courses.edit_course', course_id=course.id) }}" class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('courses.delete_course', course_id=course.id) }}" style="display: inline;" onsubmit="return confirm('Bu dersi silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Henüz ders eklenmemiş.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+

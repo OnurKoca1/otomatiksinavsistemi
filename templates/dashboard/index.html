@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Ana Sayfa - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-speedometer2"></i> Dashboard</h2>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Toplam Ders</h6>
+                        <h2 class="mb-0">{{ stats.total_courses }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-book" style="font-size: 3rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Müsait Derslikler</h6>
+                        <h2 class="mb-0">{{ stats.total_classrooms }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-building" style="font-size: 3rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Planlanmış Sınavlar</h6>
+                        <h2 class="mb-0">{{ stats.scheduled_exams }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-calendar-check" style="font-size: 3rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Toplam Kullanıcı</h6>
+                        <h2 class="mb-0">{{ stats.total_users }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-people" style="font-size: 3rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calendar-event"></i> Yaklaşan Sınavlar</h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_exams %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Saat</th>
+                                <th>Ders Kodu</th>
+                                <th>Ders Adı</th>
+                                <th>Derslik</th>
+                                <th>Öğrenci Sayısı</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in upcoming_exams %}
+                            <tr>
+                                <td>{{ exam.exam_date.strftime('%d.%m.%Y') }}</td>
+                                <td>{{ exam.exam_time.strftime('%H:%M') }}</td>
+                                <td>{{ exam.course.code }}</td>
+                                <td>{{ exam.course.name }}</td>
+                                <td>{{ exam.classroom.name }}</td>
+                                <td>{{ exam.course.student_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Yaklaşan sınav bulunmamaktadır.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+

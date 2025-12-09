@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Özel Durum Yönetimi - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-gear"></i> Özel Durum Yönetimi - {{ instructor.user.full_name if instructor.user else 'N/A' }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> <strong>Not:</strong> Hoca varsayılan olarak tüm günler ve saatlerde müsaittir. 
+                        Sadece müsait OLMAYAN gün ve saat aralıklarını belirleyin.
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label"><i class="bi bi-calendar-x"></i> Müsait Olmayan Zaman Aralıkları</label>
+                        <div id="timeSlotsContainer">
+                            {% if special_condition and special_condition.unavailable_slots %}
+                                {% for slot in special_condition.unavailable_slots %}
+                                <div class="card mb-2 time-slot-card">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-3">
+                                                <label class="form-label small">Gün</label>
+                                                <select class="form-select" name="slot_day[]" required>
+                                                    <option value="Monday" {% if slot.day == 'Monday' %}selected{% endif %}>Pazartesi</option>
+                                                    <option value="Tuesday" {% if slot.day == 'Tuesday' %}selected{% endif %}>Salı</option>
+                                                    <option value="Wednesday" {% if slot.day == 'Wednesday' %}selected{% endif %}>Çarşamba</option>
+                                                    <option value="Thursday" {% if slot.day == 'Thursday' %}selected{% endif %}>Perşembe</option>
+                                                    <option value="Friday" {% if slot.day == 'Friday' %}selected{% endif %}>Cuma</option>
+                                                    <option value="Saturday" {% if slot.day == 'Saturday' %}selected{% endif %}>Cumartesi</option>
+                                                    <option value="Sunday" {% if slot.day == 'Sunday' %}selected{% endif %}>Pazar</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label small">Başlangıç Saati</label>
+                                                <input type="time" class="form-control" name="slot_start[]" value="{{ slot.start }}" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label small">Bitiş Saati</label>
+                                                <input type="time" class="form-control" name="slot_end[]" value="{{ slot.end }}" required>
+                                            </div>
+                                            <div class="col-md-3 d-flex align-items-end">
+                                                <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeTimeSlot(this)">
+                                                    <i class="bi bi-trash"></i> Sil
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                            <!-- Boş alan mesajı -->
+                            <div id="emptyMessage" class="text-muted text-center p-4" style="{% if special_condition and special_condition.unavailable_slots %}display: none;{% endif %}">
+                                <i class="bi bi-calendar-check" style="font-size: 2rem;"></i>
+                                <p class="mb-0 mt-2">Bu öğretim üyesi tüm günler ve saatlerde müsaittir.</p>
+                                <p class="small">Müsait olmayan zaman aralığı eklemek için aşağıdaki butona tıklayın.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-success mt-2" onclick="addTimeSlot()">
+                            <i class="bi bi-plus-circle"></i> Zaman Aralığı Ekle
+                        </button>
+                        <small class="form-text text-muted d-block mt-2">
+                            <i class="bi bi-lightbulb"></i> <strong>Örnek:</strong> "Pazartesi 09:00-12:00" → Pazartesi günleri 09:00-12:00 arası sınav planlanmaz
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {{ form.notes(class="form-control", rows="3") }}
+                        {% if form.notes.errors %}
+                            <div class="text-danger small">
+                                {% for error in form.notes.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('instructors.list_instructors') }}" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addTimeSlot() {
+    const container = document.getElementById('timeSlotsContainer');
+    const emptyMessage = document.getElementById('emptyMessage');
+    
+    // Boş mesajı gizle
+    if (emptyMessage) {
+        emptyMessage.style.display = 'none';
+    }
+    
+    const newCard = document.createElement('div');
+    newCard.className = 'card mb-2 time-slot-card';
+    newCard.innerHTML = `
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label small">Gün</label>
+                    <select class="form-select" name="slot_day[]" required>
+                        <option value="Monday">Pazartesi</option>
+                        <option value="Tuesday">Salı</option>
+                        <option value="Wednesday">Çarşamba</option>
+                        <option value="Thursday">Perşembe</option>
+                        <option value="Friday">Cuma</option>
+                        <option value="Saturday">Cumartesi</option>
+                        <option value="Sunday">Pazar</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Başlangıç Saati</label>
+                    <input type="time" class="form-control" name="slot_start[]" value="09:00" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Bitiş Saati</label>
+                    <input type="time" class="form-control" name="slot_end[]" value="12:00" required>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeTimeSlot(this)">
+                        <i class="bi bi-trash"></i> Sil
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    container.appendChild(newCard);
+}
+
+function removeTimeSlot(button) {
+    const container = document.getElementById('timeSlotsContainer');
+    const emptyMessage = document.getElementById('emptyMessage');
+    const card = button.closest('.time-slot-card');
+    
+    card.remove();
+    
+    // Eğer hiç kart kalmadıysa boş mesajı göster
+    const remainingCards = container.getElementsByClassName('time-slot-card');
+    if (remainingCards.length === 0 && emptyMessage) {
+        emptyMessage.style.display = 'block';
+    }
+}
+</script>
+{% endblock %}
+
+
+
+
+

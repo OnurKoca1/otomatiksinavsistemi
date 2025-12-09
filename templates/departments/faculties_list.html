@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Fakülteler - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-bank"></i> Fakülteler</h2>
+    <a href="{{ url_for('departments.add_faculty') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Yeni Fakülte Ekle
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if faculties %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Fakülte Kodu</th>
+                        <th>Fakülte Adı</th>
+                        <th>Bölüm Sayısı</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for faculty in faculties %}
+                    <tr>
+                        <td><span class="badge bg-success">{{ faculty.code }}</span></td>
+                        <td><strong>{{ faculty.name }}</strong></td>
+                        <td>{{ faculty.departments.count() }}</td>
+                        <td>
+                            <a href="{{ url_for('departments.edit_faculty', faculty_id=faculty.id) }}" class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('departments.delete_faculty', faculty_id=faculty.id) }}" style="display: inline;" onsubmit="return confirm('Bu fakülteyi silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Henüz fakülte eklenmemiş.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

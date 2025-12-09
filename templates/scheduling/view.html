@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Sınav Programı - Üniversite Sınav Programı{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calendar-view {
+        overflow-x: auto;
+    }
+    .calendar-table {
+        min-width: 1000px;
+    }
+    .calendar-table th {
+        background-color: #1a237e;
+        color: white;
+        text-align: center;
+        padding: 15px 10px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    .time-column {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        text-align: center;
+        width: 80px;
+        position: sticky;
+        left: 0;
+        z-index: 5;
+    }
+    .calendar-cell {
+        border: 1px solid #dee2e6;
+        min-height: 80px;
+        padding: 8px;
+        vertical-align: top;
+        background-color: white;
+    }
+    .exam-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 10px;
+        margin-bottom: 5px;
+        border-radius: 5px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    .exam-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    .exam-code {
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+    .exam-classroom {
+        font-size: 0.75rem;
+        opacity: 0.9;
+    }
+    .exam-time {
+        font-size: 0.75rem;
+        opacity: 0.9;
+    }
+    .view-toggle {
+        margin-bottom: 20px;
+    }
+    .table-view {
+        display: none;
+    }
+    .empty-cell {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar3"></i> Sınav Programı</h2>
+    {% if current_user.is_admin() %}
+    <a href="{{ url_for('scheduling.index') }}" class="btn btn-primary">
+        <i class="bi bi-calendar-event"></i> Yeni Planlama
+    </a>
+    {% endif %}
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('scheduling.view_schedule') }}" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Bölüm</label>
+                <select name="department_id" class="form-select">
+                    <option value="">Tümü</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if request.args.get('department_id')|int == dept.id %}selected{% endif %}>
+                        {{ dept.faculty.name }} - {{ dept.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Başlangıç Tarihi</label>
+                <input type="date" name="date_from" class="form-control" value="{{ request.args.get('date_from', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Bitiş Tarihi</label>
+                <input type="date" name="date_to" class="form-control" value="{{ request.args.get('date_to', '') }}">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Filtrele
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="view-toggle">
+            <button class="btn btn-sm btn-outline-primary active" onclick="showCalendarView()" id="calendarBtn">
+                <i class="bi bi-calendar3"></i> Takvim Görünümü
+            </button>
+            <button class="btn btn-sm btn-outline-primary" onclick="showTableView()" id="tableBtn">
+                <i class="bi bi-table"></i> Liste Görünümü
+            </button>
+        </div>
+        <div>
+            <a href="{{ url_for('reports.export_pdf', department_id=request.args.get('department_id', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}" class="btn btn-sm btn-danger">
+                <i class="bi bi-file-pdf"></i> PDF
+            </a>
+            <a href="{{ url_for('reports.export_excel', department_id=request.args.get('department_id', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}" class="btn btn-sm btn-success">
+                <i class="bi bi-file-excel"></i> Excel
+            </a>
+            {% if current_user.is_admin() %}
+            <form method="POST" action="{{ url_for('scheduling.clear_schedule') }}" style="display: inline;" onsubmit="return confirm('Tüm planlanmış sınavları silmek istediğinize emin misiniz?');">
+                <button type="submit" class="btn btn-sm btn-warning">
+                    <i class="bi bi-trash"></i> Temizle
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if exams %}
+        <!-- Takvim Görünümü -->
+        <div class="calendar-view" id="calendarView">
+            <table class="table table-bordered calendar-table">
+                <thead>
+                    <tr>
+                        <th class="time-column">Saat</th>
+                        <th>Pazartesi</th>
+                        <th>Salı</th>
+                        <th>Çarşamba</th>
+                        <th>Perşembe</th>
+                        <th>Cuma</th>
+                        <th>Cumartesi</th>
+                        <th>Pazar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set ns = namespace(calendar={}) %}
+                    {% for exam in exams %}
+                        {% set day_name = exam.exam_date.strftime('%A') %}
+                        {% set turkish_day = {'Monday': 'Pazartesi', 'Tuesday': 'Salı', 'Wednesday': 'Çarşamba', 'Thursday': 'Perşembe', 'Friday': 'Cuma', 'Saturday': 'Cumartesi', 'Sunday': 'Pazar'}[day_name] %}
+                        {% set hour = exam.exam_time.strftime('%H:00') %}
+                        {% set key = hour + '_' + turkish_day %}
+                        {% if key not in ns.calendar %}
+                            {% set _ = ns.calendar.update({key: []}) %}
+                        {% endif %}
+                        {% set _ = ns.calendar[key].append(exam) %}
+                    {% endfor %}
+                    
+                    {% for hour in range(8, 22) %}
+                    <tr>
+                        <td class="time-column">{{ '%02d:00'|format(hour) }}</td>
+                        {% for day in ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'] %}
+                        {% set key = '%02d:00'|format(hour) + '_' + day %}
+                        <td class="calendar-cell {% if key not in ns.calendar %}empty-cell{% endif %}">
+                            {% if key in ns.calendar %}
+                                {% for exam in ns.calendar[key] %}
+                                <div class="exam-card" data-bs-toggle="modal" data-bs-target="#examModal{{ exam.id }}">
+                                    <div class="exam-code">{{ exam.course.code }}</div>
+                                    <div>{{ exam.course.name[:25] }}{% if exam.course.name|length > 25 %}...{% endif %}</div>
+                                    <div class="exam-classroom">
+                                        <i class="bi bi-geo-alt"></i> {{ exam.classroom.name }}
+                                    </div>
+                                    <div class="exam-time">
+                                        <i class="bi bi-clock"></i> {{ exam.exam_time.strftime('%H:%M') }} - {{ exam.end_time.strftime('%H:%M') }}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Liste Görünümü -->
+        <div class="table-view" id="tableView">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Saat</th>
+                            <th>Ders Kodu</th>
+                            <th>Ders Adı</th>
+                            <th>Bölüm</th>
+                            <th>Öğretim Üyesi</th>
+                            <th>Derslik</th>
+                            <th>Kapasite</th>
+                            <th>Öğrenci Sayısı</th>
+                            <th>Süre</th>
+                            {% if current_user.is_admin() %}
+                            <th>İşlemler</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in exams %}
+                        <tr>
+                            <td>{{ exam.exam_date.strftime('%d.%m.%Y') }}</td>
+                            <td>{{ exam.exam_time.strftime('%H:%M') }} - {{ exam.end_time.strftime('%H:%M') }}</td>
+                            <td><strong>{{ exam.course.code }}</strong></td>
+                            <td>{{ exam.course.name }}</td>
+                            <td>{{ exam.course.department.name }}</td>
+                            <td>{{ exam.course.instructor.user.full_name if exam.course.instructor and exam.course.instructor.user else 'N/A' }}</td>
+                            <td>{{ exam.classroom.name }}</td>
+                            <td>{{ exam.classroom.capacity }}</td>
+                            <td>{{ exam.course.student_count }}</td>
+                            <td>{{ exam.course.exam_duration }} dk</td>
+                            {% if current_user.is_admin() %}
+                            <td>
+                                <form method="POST" action="{{ url_for('scheduling.delete_exam', exam_id=exam.id) }}" style="display: inline;" onsubmit="return confirm('Bu sınavı silmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Modal'lar (Detay için) -->
+        {% for exam in exams %}
+        <div class="modal fade" id="examModal{{ exam.id }}" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">{{ exam.course.code }} - {{ exam.course.name }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="40%">Tarih:</th>
+                                <td>{{ exam.exam_date.strftime('%d.%m.%Y (%A)')|replace('Monday', 'Pazartesi')|replace('Tuesday', 'Salı')|replace('Wednesday', 'Çarşamba')|replace('Thursday', 'Perşembe')|replace('Friday', 'Cuma')|replace('Saturday', 'Cumartesi')|replace('Sunday', 'Pazar') }}</td>
+                            </tr>
+                            <tr>
+                                <th>Saat:</th>
+                                <td>{{ exam.exam_time.strftime('%H:%M') }} - {{ exam.end_time.strftime('%H:%M') }} ({{ exam.course.exam_duration }} dk)</td>
+                            </tr>
+                            <tr>
+                                <th>Derslik:</th>
+                                <td>{{ exam.classroom.name }} (Kapasite: {{ exam.classroom.capacity }})</td>
+                            </tr>
+                            <tr>
+                                <th>Bölüm:</th>
+                                <td>{{ exam.course.department.faculty.name }} - {{ exam.course.department.name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Öğretim Üyesi:</th>
+                                <td>{{ exam.course.instructor.user.full_name if exam.course.instructor and exam.course.instructor.user else 'N/A' }}</td>
+                            </tr>
+                            <tr>
+                                <th>Öğrenci Sayısı:</th>
+                                <td>{{ exam.course.student_count }}</td>
+                            </tr>
+                            <tr>
+                                <th>Sınav Türü:</th>
+                                <td>{{ exam.course.exam_type|title }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="modal-footer">
+                        {% if current_user.is_admin() %}
+                        <form method="POST" action="{{ url_for('scheduling.delete_exam', exam_id=exam.id) }}" onsubmit="return confirm('Bu sınavı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Sil
+                            </button>
+                        </form>
+                        {% endif %}
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% else %}
+        <p class="text-muted text-center py-5">
+            <i class="bi bi-calendar-x" style="font-size: 3rem;"></i><br>
+            Henüz planlanmış sınav bulunmamaktadır.
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showCalendarView() {
+    document.getElementById('calendarView').style.display = 'block';
+    document.getElementById('tableView').style.display = 'none';
+    document.getElementById('calendarBtn').classList.add('active');
+    document.getElementById('tableBtn').classList.remove('active');
+}
+
+function showTableView() {
+    document.getElementById('calendarView').style.display = 'none';
+    document.getElementById('tableView').style.display = 'block';
+    document.getElementById('tableBtn').classList.add('active');
+    document.getElementById('calendarBtn').classList.remove('active');
+}
+</script>
+{% endblock %}

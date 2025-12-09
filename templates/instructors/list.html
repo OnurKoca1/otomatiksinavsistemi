@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Öğretim Üyeleri - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-person-badge"></i> Öğretim Üyeleri</h2>
+
+<div class="card">
+    <div class="card-body">
+        {% if instructors %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>Personel No</th>
+                        <th>Ünvan</th>
+                        <th>Bölüm</th>
+                        <th>Özel Durum</th>
+                        {% if current_user.is_admin() or current_user.is_department_officer() %}
+                        <th>İşlemler</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for instructor in instructors %}
+                    <tr>
+                        <td>{{ instructor.user.full_name if instructor.user else 'N/A' }}</td>
+                        <td>{{ instructor.employee_id or '-' }}</td>
+                        <td>{{ instructor.title or '-' }}</td>
+                        <td>{{ instructor.department.name }}</td>
+                        <td>
+                            {% if instructor.special_conditions %}
+                                <span class="badge bg-info">Var</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Yok</span>
+                            {% endif %}
+                        </td>
+                        {% if current_user.is_admin() or current_user.is_department_officer() %}
+                        <td>
+                            <a href="{{ url_for('instructors.manage_special_conditions', instructor_id=instructor.id) }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-gear"></i> Özel Durum
+                            </a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Henüz öğretim üyesi eklenmemiş.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+

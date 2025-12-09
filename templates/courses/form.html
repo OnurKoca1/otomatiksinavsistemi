@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">{{ title }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.code.label(class="form-label") }}
+                            {{ form.code(class="form-control") }}
+                            {% if form.code.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.code.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.name.label(class="form-label") }}
+                            {{ form.name(class="form-control") }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.name.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Bölümler <span class="text-danger">*</span></label>
+                        <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                            {% for dept in all_departments %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="department_ids" 
+                                       value="{{ dept.id }}" id="dept_{{ dept.id }}"
+                                       {% if course %}
+                                           {% for d in course.departments %}
+                                               {% if d.id == dept.id %}checked{% endif %}
+                                           {% endfor %}
+                                       {% endif %}>
+                                <label class="form-check-label" for="dept_{{ dept.id }}">
+                                    {{ dept.faculty.name }} - {{ dept.name }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <small class="form-text text-muted">
+                            <i class="bi bi-info-circle"></i> Bu ders hangi bölümlere ait? (Birden fazla seçebilirsiniz)
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.instructor_id.label(class="form-label") }}
+                        {{ form.instructor_id(class="form-select", id="instructor_id") }}
+                        {% if form.instructor_id.errors %}
+                            <div class="text-danger small">
+                                {% for error in form.instructor_id.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.student_count.label(class="form-label") }}
+                            {{ form.student_count(class="form-control") }}
+                            {% if form.student_count.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.student_count.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.exam_duration.label(class="form-label") }}
+                            {{ form.exam_duration(class="form-select") }}
+                            {% if form.exam_duration.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.exam_duration.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.exam_type.label(class="form-label") }}
+                            {{ form.exam_type(class="form-select") }}
+                            {% if form.exam_type.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.exam_type.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Sınıf Seviyeleri <span class="text-danger">*</span></label>
+                        <div class="border rounded p-3">
+                            <div class="row">
+                                {% for level in [1, 2, 3, 4] %}
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="grade_levels" 
+                                               value="{{ level }}" id="grade_{{ level }}"
+                                               {% if course and course.grade_levels and level in course.grade_levels %}checked{% endif %}>
+                                        <label class="form-check-label" for="grade_{{ level }}">
+                                            {{ level }}. Sınıf
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <small class="form-text text-muted">
+                            <i class="bi bi-info-circle"></i> Bu dersi hangi sınıflar alabilir? (Çoklu seçim yapabilirsiniz)
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        {{ form.has_exam(class="form-check-input") }}
+                        {{ form.has_exam.label(class="form-check-label") }}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('courses.list_courses') }}" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+
+
+

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Planlama - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-calendar-event"></i> Otomatik Sınav Planlama</h2>
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">Planlama Parametreleri</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('scheduling.generate_schedule') }}">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Başlangıç Tarihi</label>
+                    <input type="date" class="form-control" name="start_date" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Bitiş Tarihi</label>
+                    <input type="date" class="form-control" name="end_date" required>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Bölümler (Tümünü seçmek için hiçbirini seçmeyin)</label>
+                <div class="row">
+                    {% for department in departments %}
+                    <div class="col-md-4 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="department_ids" value="{{ department.id }}" id="dept_{{ department.id }}">
+                            <label class="form-check-label" for="dept_{{ department.id }}">
+                                {{ department.faculty.name }} - {{ department.name }}
+                            </label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="mb-3 form-check">
+                <input class="form-check-input" type="checkbox" name="clear_existing" value="yes" id="clear_existing">
+                <label class="form-check-label" for="clear_existing">
+                    Mevcut planlanmış sınavları temizle
+                </label>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Planlama algoritması aşağıdaki kısıtlamalara uygun olarak çalışacaktır:
+                <ul class="mb-0 mt-2">
+                    <li>Bir ders için birden fazla sınav saati atanamaz</li>
+                    <li>Bir derslikte aynı anda birden fazla sınav yapılamaz</li>
+                    <li>Bir öğrencinin aynı saatte iki sınavı olamaz</li>
+                    <li>Sınav, derslik kapasitesinden fazla öğrenciye atanamaz</li>
+                    <li>Hoca yalnızca müsait olduğu günlerde sınava girebilir</li>
+                </ul>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-gear"></i> Planlamayı Oluştur
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
