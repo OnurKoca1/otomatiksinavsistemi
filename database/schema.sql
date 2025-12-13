@@ -118,19 +118,6 @@ CREATE TABLE IF NOT EXISTS student_courses (
     UNIQUE KEY unique_student_course (student_id, course_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Derslik yakınlık bilgisi (Opsiyonel)
-CREATE TABLE IF NOT EXISTS classroom_proximity (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    classroom1_id INT NOT NULL,
-    classroom2_id INT NOT NULL,
-    distance_rating INT DEFAULT 1 COMMENT '1-5 arası, 1 en yakın',
-    notes TEXT,
-    FOREIGN KEY (classroom1_id) REFERENCES classrooms(id) ON DELETE CASCADE,
-    FOREIGN KEY (classroom2_id) REFERENCES classrooms(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_proximity (classroom1_id, classroom2_id),
-    CHECK (classroom1_id != classroom2_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- İndeksler
 CREATE INDEX idx_course_instructor ON courses(instructor_id);
 CREATE INDEX idx_course_departments_course ON course_departments(course_id);
