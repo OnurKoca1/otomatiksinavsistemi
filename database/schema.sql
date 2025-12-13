@@ -55,8 +55,8 @@ CREATE TABLE IF NOT EXISTS courses (
     student_count INT NOT NULL DEFAULT 0,
     exam_duration INT NOT NULL DEFAULT 60 COMMENT 'Dakika cinsinden (30, 60, 90, 120)',
     exam_type VARCHAR(50) NOT NULL DEFAULT 'yazılı' COMMENT 'yazılı, uygulama, proje vb.',
-    grade_levels JSON COMMENT 'Birden fazla sınıf olabilir: [1, 2, 3, 4]',
     has_exam BOOLEAN DEFAULT TRUE,
+    year_level INT COMMENT 'Hangi sınıf dersi: 1, 2, 3, 4 - NULL ise ortak/seçmeli (tüm sınıflar)',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (instructor_id) REFERENCES instructors(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -164,61 +164,56 @@ def init_database():
         # Dersler (Gerçek veriler - Ders programından)
         courses_data = [
             # 1. Sınıf Dersleri
-            {"code": "BM101", "name": "BİLGİSAYAR PROGRAMLAMA I", "grade": 1, "instructor": "Dr. Öğr. Üyesi Fulya AKDENİZ", "students": 120, "duration": 120, "type": "yazılı"},
-            {"code": "BM102", "name": "PROGRAMLAMA LAB I", "grade": 1, "instructor": "Dr. Öğr. Üyesi Fulya AKDENİZ", "students": 40, "duration": 90, "type": "uygulama"},
-            {"code": "BM103", "name": "MATEMATİK I", "grade": 1, "instructor": "Dr. Öğr. Üyesi Cüneyt YAZICI", "students": 130, "duration": 120, "type": "yazılı"},
-            {"code": "BM104", "name": "FİZİK I", "grade": 1, "instructor": "Dr. Öğr. Üyesi Saliha ELMAS", "students": 130, "duration": 120, "type": "yazılı"},
-            {"code": "USD101", "name": "USD 1 - TEMEL BİLGİ TEKNOLOJİLERİ", "grade": 1, "instructor": "Dr. Öğr. Üyesi Mehmet KARA", "students": 140, "duration": 60, "type": "yazılı"},
-            {"code": "USD102", "name": "USD 2 - TÜKETİCİ PSİKOLOJİSİ", "grade": 1, "instructor": "Öğr. Gör. Orkan KARABATAK", "students": 80, "duration": 60, "type": "yazılı"},
-            {"code": "USD103", "name": "USD 3 - TEMEL SAĞLIK", "grade": 1, "instructor": "Öğr. Gör. Burcu YEŞİLBAŞ", "students": 140, "duration": 60, "type": "yazılı"},
-            {"code": "ING101", "name": "İNGİLİZCE", "grade": 1, "instructor": "Öğr. Gör. Derya KAHYA", "students": 140, "duration": 60, "type": "yazılı"},
+            {"code": "BM101", "name": "BİLGİSAYAR PROGRAMLAMA I", "instructor": "Dr. Öğr. Üyesi Fulya AKDENİZ", "students": 120, "duration": 120, "type": "yazılı"},
+            {"code": "BM102", "name": "PROGRAMLAMA LAB I", "instructor": "Dr. Öğr. Üyesi Fulya AKDENİZ", "students": 40, "duration": 90, "type": "uygulama"},
+            {"code": "BM103", "name": "MATEMATİK I", "instructor": "Dr. Öğr. Üyesi Cüneyt YAZICI", "students": 130, "duration": 120, "type": "yazılı"},
+            {"code": "BM104", "name": "FİZİK I", "instructor": "Dr. Öğr. Üyesi Saliha ELMAS", "students": 130, "duration": 120, "type": "yazılı"},
+            {"code": "USD101", "name": "USD 1 - TEMEL BİLGİ TEKNOLOJİLERİ", "instructor": "Dr. Öğr. Üyesi Mehmet KARA", "students": 140, "duration": 60, "type": "yazılı"},
+            {"code": "USD102", "name": "USD 2 - TÜKETİCİ PSİKOLOJİSİ", "instructor": "Öğr. Gör. Orkan KARABATAK", "students": 80, "duration": 60, "type": "yazılı"},
+            {"code": "USD103", "name": "USD 3 - TEMEL SAĞLIK", "instructor": "Öğr. Gör. Burcu YEŞİLBAŞ", "students": 140, "duration": 60, "type": "yazılı"},
+            {"code": "ING101", "name": "İNGİLİZCE", "instructor": "Öğr. Gör. Derya KAHYA", "students": 140, "duration": 60, "type": "yazılı"},
             
             # 2. Sınıf Dersleri
-            {"code": "BM201", "name": "ALGORİTMA TASARIMI VE ANALİZİ", "grade": 2, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 100, "duration": 120, "type": "yazılı"},
-            {"code": "BM202", "name": "VERİTABANI YÖNETİM SİSTEMLERİ", "grade": 2, "instructor": "Dr. Öğr. Üyesi Muhammed TELCEKEN", "students": 100, "duration": 120, "type": "yazılı"},
-            {"code": "BM203", "name": "NESNEYE YÖNELİK PROGRAMLAMA", "grade": 2, "instructor": "Dr. Öğr. Üyesi Muhammed TELCEKEN", "students": 100, "duration": 120, "type": "yazılı"},
-            {"code": "BM204", "name": "LİNEER CEBİR", "grade": 2, "instructor": "Dr. Öğr. Üyesi Yusuf Gürcan ŞAHİN", "students": 100, "duration": 120, "type": "yazılı"},
-            {"code": "BM205", "name": "AYRIK MATEMATİK", "grade": 2, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 100, "duration": 120, "type": "yazılı"},
-            {"code": "USD201", "name": "USD 2 - KARİYER PLANLAMA", "grade": 2, "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 100, "duration": 60, "type": "yazılı"},
-            {"code": "SEC201", "name": "A.SEÇ. 2 - OTOMATA TEORİSİ", "grades": [2, 3], "instructor": "Dr. Öğr. Üyesi Yusuf Gürcan ŞAHİN", "students": 50, "duration": 90, "type": "yazılı"},  # 2. ve 3. sınıf ortak seçmeli
+            {"code": "BM201", "name": "ALGORİTMA TASARIMI VE ANALİZİ", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 100, "duration": 120, "type": "yazılı"},
+            {"code": "BM202", "name": "VERİTABANI YÖNETİM SİSTEMLERİ", "instructor": "Dr. Öğr. Üyesi Muhammed TELCEKEN", "students": 100, "duration": 120, "type": "yazılı"},
+            {"code": "BM203", "name": "NESNEYE YÖNELİK PROGRAMLAMA", "instructor": "Dr. Öğr. Üyesi Muhammed TELCEKEN", "students": 100, "duration": 120, "type": "yazılı"},
+            {"code": "BM204", "name": "LİNEER CEBİR", "instructor": "Dr. Öğr. Üyesi Yusuf Gürcan ŞAHİN", "students": 100, "duration": 120, "type": "yazılı"},
+            {"code": "BM205", "name": "AYRIK MATEMATİK", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 100, "duration": 120, "type": "yazılı"},
+            {"code": "USD201", "name": "USD 2 - KARİYER PLANLAMA", "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 100, "duration": 60, "type": "yazılı"},
+            {"code": "SEC201", "name": "A.SEÇ. 2 - OTOMATA TEORİSİ", "instructor": "Dr. Öğr. Üyesi Yusuf Gürcan ŞAHİN", "students": 50, "duration": 90, "type": "yazılı"},
             
             # 3. Sınıf Dersleri
-            {"code": "BM301", "name": "WEB PROGRAMLAMA", "grade": 3, "instructor": "Dr. Öğr. Üyesi Fulya AKDENİZ", "students": 80, "duration": 120, "type": "yazılı"},
-            {"code": "BM302", "name": "YAZILIM GEREKSİNİM ANALİZİ", "grade": 3, "instructor": "Dr. Öğr. Üyesi Ercan ÖLÇER", "students": 80, "duration": 120, "type": "yazılı"},
-            {"code": "BM303", "name": "BİLGİSAYAR MİMARİSİ VE ORGANİZASYONU", "grade": 3, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 80, "duration": 120, "type": "yazılı"},
-            {"code": "BM304", "name": "YAZILIM LAB I", "grade": 3, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 40, "duration": 90, "type": "uygulama"},
-            {"code": "USD301", "name": "USD 3 - GİRİŞİMCİLİK VE İNOVASYON", "grades": [3, 4], "instructor": "Dr. Öğr. Üyesi Ahmet ŞEN", "students": 80, "duration": 60, "type": "yazılı"},  # 3. ve 4. sınıf ortak
-            {"code": "USD302", "name": "USD 3 - SAĞLIK PSİKOLOJİSİ", "grades": [2, 3, 4], "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 80, "duration": 60, "type": "yazılı"},  # 2, 3, 4. sınıf ortak
-            {"code": "SEC301", "name": "A.SEÇ. 3 - AKILLI SİSTEMLER", "grades": [3, 4], "instructor": "Dr. Öğr. Üyesi Ercan ÖLÇER", "students": 40, "duration": 90, "type": "yazılı"},  # 3. ve 4. sınıf seçmeli
-            {"code": "SEC302", "name": "A.SEÇ. 3 - YENİLENEBİLİR ENERJİ SİSTEMLERİ", "grades": [2, 3], "instructor": "Dr. Öğr. Üyesi Yusuf Gürcan ŞAHİN", "students": 40, "duration": 90, "type": "yazılı"},  # 2. ve 3. sınıf seçmeli
+            {"code": "BM301", "name": "WEB PROGRAMLAMA", "instructor": "Dr. Öğr. Üyesi Fulya AKDENİZ", "students": 80, "duration": 120, "type": "yazılı"},
+            {"code": "BM302", "name": "YAZILIM GEREKSİNİM ANALİZİ", "instructor": "Dr. Öğr. Üyesi Ercan ÖLÇER", "students": 80, "duration": 120, "type": "yazılı"},
+            {"code": "BM303", "name": "BİLGİSAYAR MİMARİSİ VE ORGANİZASYONU", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 80, "duration": 120, "type": "yazılı"},
+            {"code": "BM304", "name": "YAZILIM LAB I", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 40, "duration": 90, "type": "uygulama"},
+            {"code": "USD301", "name": "USD 3 - GİRİŞİMCİLİK VE İNOVASYON", "instructor": "Dr. Öğr. Üyesi Ahmet ŞEN", "students": 80, "duration": 60, "type": "yazılı"},
+            {"code": "USD302", "name": "USD 3 - SAĞLIK PSİKOLOJİSİ", "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 80, "duration": 60, "type": "yazılı"},
+            {"code": "SEC301", "name": "A.SEÇ. 3 - AKILLI SİSTEMLER", "instructor": "Dr. Öğr. Üyesi Ercan ÖLÇER", "students": 40, "duration": 90, "type": "yazılı"},
+            {"code": "SEC302", "name": "A.SEÇ. 3 - YENİLENEBİLİR ENERJİ SİSTEMLERİ", "instructor": "Dr. Öğr. Üyesi Yusuf Gürcan ŞAHİN", "students": 40, "duration": 90, "type": "yazılı"},
             
             # 4. Sınıf Dersleri
-            {"code": "BM401", "name": "YAPAY ZEKA", "grade": 4, "instructor": "Dr. Öğr. Üyesi İsmet KARADUMAN", "students": 60, "duration": 120, "type": "yazılı"},
-            {"code": "BM402", "name": "YAZILIM TEST VE KALİTE", "grade": 4, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 60, "duration": 120, "type": "yazılı"},
-            {"code": "BM403", "name": "BİLGİ GÜVENLİĞİ", "grade": 4, "instructor": "Dr. Öğr. Üyesi Mehmet KARA", "students": 60, "duration": 120, "type": "yazılı"},
-            {"code": "BM404", "name": "SAYISAL YÖNTEMLER", "grade": 4, "instructor": "Dr. Öğr. Üyesi Cüneyt YAZICI", "students": 60, "duration": 120, "type": "yazılı"},
-            {"code": "BM405", "name": "ARAŞTIRMA PROBLEMLERİ", "grade": 4, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 60, "duration": 0, "type": "proje", "has_exam": False},
-            {"code": "USD401", "name": "USD 7 - GENEL KÜLTÜR VE EĞİTİM I", "grade": 4, "instructor": "Arş. Gör. Candide ÖZTÜRK", "students": 60, "duration": 60, "type": "yazılı"},
-            {"code": "USD402", "name": "USD 7 - SAĞLIK PSİKOLOJİSİ", "grade": 4, "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 60, "duration": 60, "type": "yazılı"},
-            {"code": "USD403", "name": "USD 8 - MÜHENDİSLİKTE GÜNCEL KONULAR I", "grade": 4, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 60, "duration": 60, "type": "yazılı"},
-            {"code": "USD404", "name": "USD 8 - EKOLOJİ BİLGİSİ", "grade": 4, "instructor": "Dr. Öğr. Üyesi Onur ALTINBAŞAK", "students": 60, "duration": 60, "type": "yazılı"},
-            {"code": "USD405", "name": "USD 9 - TEMEL SAĞLIK", "grade": 4, "instructor": "Öğr. Gör. Burcu YEŞİLBAŞ", "students": 60, "duration": 60, "type": "yazılı"},
-            {"code": "USD406", "name": "USD 6 - SAĞLIK PSİKOLOJİSİ", "grade": 4, "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 60, "duration": 60, "type": "yazılı"},
-            {"code": "BM406", "name": "İŞ SAĞLIĞI VE GÜVENLİĞİ", "grade": 4, "instructor": "Dr. Öğr. Üyesi Ahmet ŞEN", "students": 60, "duration": 90, "type": "yazılı"},
-            {"code": "BM407", "name": "EC COUNCIL SİBER GÜVENLİK", "grades": [3, 4], "instructor": "Dr. Öğr. Üyesi Mehmet KARA", "students": 30, "duration": 120, "type": "yazılı"},  # 3. ve 4. sınıf ortak
-            {"code": "BM408", "name": "AKADEMİK İNGİLİZCE (ONLINE)", "grades": [1, 2, 3, 4], "instructor": "Öğr. Gör. Derya KAHYA", "students": 60, "duration": 60, "type": "yazılı"},  # Tüm sınıflar
-            {"code": "YMG101", "name": "YAZILIM MÜHENDİSLİĞİNE GİRİŞ", "grade": 1, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 140, "duration": 60, "type": "yazılı"},
-            {"code": "BM410", "name": "SEKTÖR KAMPÜSTE - BULUT BİLİŞİM VE YAPAY ZEKA", "grade": 4, "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 30, "duration": 0, "type": "proje", "has_exam": False},
+            {"code": "BM401", "name": "YAPAY ZEKA", "instructor": "Dr. Öğr. Üyesi İsmet KARADUMAN", "students": 60, "duration": 120, "type": "yazılı"},
+            {"code": "BM402", "name": "YAZILIM TEST VE KALİTE", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 60, "duration": 120, "type": "yazılı"},
+            {"code": "BM403", "name": "BİLGİ GÜVENLİĞİ", "instructor": "Dr. Öğr. Üyesi Mehmet KARA", "students": 60, "duration": 120, "type": "yazılı"},
+            {"code": "BM404", "name": "SAYISAL YÖNTEMLER", "instructor": "Dr. Öğr. Üyesi Cüneyt YAZICI", "students": 60, "duration": 120, "type": "yazılı"},
+            {"code": "BM405", "name": "ARAŞTIRMA PROBLEMLERİ", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 60, "duration": 0, "type": "proje", "has_exam": False},
+            {"code": "USD401", "name": "USD 7 - GENEL KÜLTÜR VE EĞİTİM I", "instructor": "Arş. Gör. Candide ÖZTÜRK", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "USD402", "name": "USD 7 - SAĞLIK PSİKOLOJİSİ", "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "USD403", "name": "USD 8 - MÜHENDİSLİKTE GÜNCEL KONULAR I", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "USD404", "name": "USD 8 - EKOLOJİ BİLGİSİ", "instructor": "Dr. Öğr. Üyesi Onur ALTINBAŞAK", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "USD405", "name": "USD 9 - TEMEL SAĞLIK", "instructor": "Öğr. Gör. Burcu YEŞİLBAŞ", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "USD406", "name": "USD 6 - SAĞLIK PSİKOLOJİSİ", "instructor": "Öğr. Gör. Kerem Can KIRIMCA", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "BM406", "name": "İŞ SAĞLIĞI VE GÜVENLİĞİ", "instructor": "Dr. Öğr. Üyesi Ahmet ŞEN", "students": 60, "duration": 90, "type": "yazılı"},
+            {"code": "BM407", "name": "EC COUNCIL SİBER GÜVENLİK", "instructor": "Dr. Öğr. Üyesi Mehmet KARA", "students": 30, "duration": 120, "type": "yazılı"},
+            {"code": "BM408", "name": "AKADEMİK İNGİLİZCE (ONLINE)", "instructor": "Öğr. Gör. Derya KAHYA", "students": 60, "duration": 60, "type": "yazılı"},
+            {"code": "YAZILIM MÜHENDİSLİĞİNE GİRİŞ", "name": "YAZILIM MÜHENDİSLİĞİNE GİRİŞ", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 140, "duration": 60, "type": "yazılı"},
+            {"code": "BM410", "name": "SEKTÖR KAMPÜSTE - BULUT BİLİŞİM VE YAPAY ZEKA", "instructor": "Dr. Öğr. Üyesi Elif Pınar HACIBEYİOĞLU", "students": 30, "duration": 0, "type": "proje", "has_exam": False},
         ]
         
         for course_data in courses_data:
             instructor = instructors.get(course_data["instructor"])
             if instructor:
-                # Sınıf seviyelerini belirle
-                grade_levels = course_data.get("grades", [course_data.get("grade", 1)])
-                if not isinstance(grade_levels, list):
-                    grade_levels = [grade_levels]
-                
                 course = Course(
                     code=course_data["code"],
                     name=course_data["name"],
@@ -227,7 +222,6 @@ def init_database():
                     student_count=course_data["students"],
                     exam_duration=course_data["duration"],
                     exam_type=course_data["type"],
-                    grade_levels=grade_levels,
                     has_exam=course_data.get("has_exam", True)
                 )
                 db.session.add(course)

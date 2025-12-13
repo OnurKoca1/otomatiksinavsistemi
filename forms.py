@@ -43,7 +43,14 @@ class CourseForm(FlaskForm):
         ('sözlü', 'Sözlü')
     ], validators=[DataRequired()], default='yazılı')
     has_exam = BooleanField('Sınav Yapılacak', default=True)
-    # Not: Bölüm ve sınıf seçimi template'te checkbox olarak işlenecek (çoklu seçim)
+    year_level = SelectField('Sınıf Seviyesi', choices=[
+        ('', 'Ortak/Seçmeli (Tüm Sınıflar)'),
+        (1, '1. Sınıf'),
+        (2, '2. Sınıf'),
+        (3, '3. Sınıf'),
+        (4, '4. Sınıf')
+    ], coerce=lambda x: int(x) if x else None, validators=[Optional()])
+    # Not: Bölüm seçimi template'te checkbox olarak işlenecek (çoklu seçim)
 
 class ClassroomForm(FlaskForm):
     """Derslik formu"""

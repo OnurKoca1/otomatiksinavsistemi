@@ -21,8 +21,8 @@
                     <tr>
                         <th>Ders Kodu</th>
                         <th>Ders Adı</th>
-                        <th>Bölümler</th>
                         <th>Sınıf</th>
+                        <th>Bölümler</th>
                         <th>Öğretim Üyesi</th>
                         <th>Öğrenci Sayısı</th>
                         <th>Sınav Süresi</th>
@@ -39,16 +39,18 @@
                             <td><strong>{{ course.code }}</strong></td>
                             <td>{{ course.name }}</td>
                             <td>
+                                {% if course.year_level %}
+                                    <span class="badge bg-info">{{ course.year_level }}. Sınıf</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Ortak/Seçmeli</span>
+                                {% endif %}
+                            </td>
+                            <td>
                                 {% if course.departments|length > 0 %}
                                     <small>{{ course.get_department_names() }}</small>
                                 {% else %}
                                     <span class="text-muted">-</span>
                                 {% endif %}
-                            </td>
-                            <td>
-                                {% for level in course.get_grade_levels() %}
-                                    <span class="badge bg-info me-1">{{ level }}. Sınıf</span>
-                                {% endfor %}
                             </td>
                             <td>{{ course.instructor.user.full_name if course.instructor and course.instructor.user else 'N/A' }}</td>
                             <td>{{ course.student_count }}</td>

@@ -1,44 +1,38 @@
 from datetime import datetime, timedelta, time
 from models import Course, Classroom, SpecialCondition, StudentCourse, db
 from config import Config
-from sqlalchemy import and_
+from typing import List, Dict, Tuple, Optional, Set
+import random
 
 class ExamScheduler:
     """
-    Sınav programı oluşturucu sınıfı
+    CSP (Constraint Satisfaction Problem) tabanlı sınav programı oluşturucu
     
-    Bu algoritma aşağıdaki TÜM kısıtlamalara uygun planlama yapar:
+    Bu algoritma sınav programlama problemini klasik bir CSP problemi olarak ele alır:
     
-    ✅ KISITLAMA 1: Bir ders için birden fazla sınav saati atanamaz
-       → _check_conflicts() içinde kontrol edilir
+    📊 CSP TANIMI:
+    - Variables (Değişkenler): Her ders bir değişken
+    - Domain (Alan): Her ders için olası (tarih, saat, derslik) kombinasyonları
+    - Constraints (Kısıtlamalar): Tüm kısıtlama kuralları
     
-    ✅ KISITLAMA 2: Bir derslikte aynı anda birden fazla sınav yapılamaz
-       → _is_classroom_available() ve _check_conflicts() içinde kontrol edilir
+    🎯 HEURISTIC'LER:
+    1. MRV (Minimum Remaining Values): En az seçeneği olan dersi önce planla
+    2. Degree Heuristic: En çok kısıtlama içeren dersi önce planla
+    3. Least Constraining Value: En az kısıtlama yaratan slot/derslik seç
+    4. Randomization: Doğal dağılım için rastgele faktörler
     
-    ✅ KISITLAMA 3: Bir öğrencinin aynı saatte iki sınavı olamaz
-       → İki seviyeli kontrol:
-         - Temel: Aynı bölümün dersleri aynı saate planlanmaz
-         - Gelişmiş: StudentCourse tablosundan gerçek öğrenci çakışması kontrolü
+    🔄 BACKTRACKING:
+    - Forward Checking ile erken başarısızlık tespiti
+    - Constraint Propagation
+    - Intelligent backtracking
     
-    ✅ KISITLAMA 4: Sınav, derslik kapasitesinden fazla öğrenciye atanamaz
-       → _find_available_classroom() içinde classroom.capacity >= student_count kontrolü
-    
-    ✅ KISITLAMA 5: Hoca yalnızca müsait olduğu günlerde sınava girebilir
-       → _is_instructor_available() içinde SpecialCondition kontrolü
-    
-    ✅ KISITLAMA 6: Belirtilen sınav süresi dışında zaman planlaması yapılamaz
-       → generate_schedule() içinde exam_duration kullanılarak bitiş saati hesaplanır
-    
-    Algoritma Stratejisi:
-    - Dersleri öğrenci sayısına göre büyükten küçüğe sıralar
-    - SINIF SEVİYESİNE GÖRE DENGELİ DAĞILIM (YENI!):
-      * Her sınıf seviyesi için ayrı gün sayacı tutar
-      * 1. sınıf derslerini haftaya yayar
-      * 2. sınıf derslerini haftaya yayar
-      * 3. ve 4. sınıf derslerini de aynı şekilde dağıtır
-      * Örnek: Tüm 1. sınıf sınavları Pazartesi'ye yığılmaz
-    - Her dersi, o sınıf seviyesi için en az yoğun güne yerleştir
-    - Tüm kısıtlamaları kontrol ederek uygun slot bulur
+    ✅ KISITLAMALAR:
+    1. Bir ders için birden fazla sınav saati atanamaz
+    2. Bir derslikte aynı anda birden fazla sınav yapılamaz
+    3. Bir öğrencinin aynı saatte iki sınavı olamaz
+    4. Sınav, derslik kapasitesinden fazla öğrenciye atanamaz
+    5. Hoca yalnızca müsait olduğu günlerde sınava girebilir
+    6. Belirtilen sınav süresi dışında zaman planlaması yapılamaz
     """
     
     def __init__(self, courses, classrooms, start_date, end_date):
@@ -46,147 +40,410 @@ class ExamScheduler:
         self.classrooms = classrooms
         self.start_date = start_date
         self.end_date = end_date
-        self.schedule = []
+        
+        # CSP yapıları
+        self.variables = courses  # Her ders bir değişken
+        self.domains = {}  # Her ders için olası (date, time, classroom) kombinasyonları
+        self.assignment = {}  # Mevcut atamalar: course_id -> (date, time, classroom_id)
         self.unassigned = []
         
-        # Zaman slotları (9:00 - 17:00 arası, 15 dakika aralıklarla)
-        self.time_slots = []
+        # Zaman slotları
+        self.time_slots = self._generate_time_slots()
+        self.all_dates = self._generate_dates()
+        
+        # Performans için cache
+        self._conflict_cache = {}
+        self._domain_cache = {}
+        
+    def _generate_time_slots(self) -> List[time]:
+        """Tüm olası zaman slotlarını oluştur"""
+        slots = []
         for hour in range(Config.EXAM_START_HOUR, Config.EXAM_END_HOUR + 1):
             for minute in [0, 15, 30, 45]:
                 if hour == Config.EXAM_END_HOUR and minute > 0:
                     break
-                self.time_slots.append(time(hour, minute))
+                slots.append(time(hour, minute))
+        return slots
+    
+    def _generate_dates(self) -> List:
+        """Tüm olası tarihleri oluştur"""
+        dates = []
+        current = self.start_date
+        while current <= self.end_date:
+            dates.append(current)
+            current += timedelta(days=1)
+        return dates
     
     def generate_schedule(self):
-        """Ana planlama fonksiyonu - Sınıf seviyesine göre dengeli dağıtım"""
+        """
+        Ana CSP çözücü - Backtracking ile sınav programı oluştur
+        
+        Returns:
+            dict: Başarı durumu, program ve istatistikler
+        """
         try:
-            # Dersleri öğrenci sayısına göre sırala (büyükten küçüğe)
-            sorted_courses = sorted(self.courses, key=lambda c: c.student_count, reverse=True)
+            print("\n🔄 CSP Algoritması Başlatılıyor...")
+            print(f"📚 Toplam Ders Sayısı: {len(self.variables)}")
+            print(f"📅 Tarih Aralığı: {self.start_date} - {self.end_date}")
+            print(f"🏫 Derslik Sayısı: {len(self.classrooms)}")
             
-            # Tüm günleri listeye al
-            all_dates = []
-            current = self.start_date
-            while current <= self.end_date:
-                all_dates.append(current)
-                current += timedelta(days=1)
+            # 1. Domain'leri başlat (her ders için olası kombinasyonlar)
+            print("\n⚙️  Domain'ler oluşturuluyor...")
+            self._initialize_domains()
             
-            # Her gün için genel sınav sayacı
-            exams_per_day = {date: 0 for date in all_dates}
+            # 2. Domain'leri kısıtlamalara göre filtrele
+            print("🔍 Domain'ler filtreleniyor...")
+            self._filter_domains()
             
-            # Her sınıf seviyesi için günlük sınav sayacı (YENI!)
-            # Örnek: {1: {Pazartesi: 2, Salı: 1, ...}, 2: {...}, ...}
-            exams_per_grade_per_day = {
-                grade: {date: 0 for date in all_dates} 
-                for grade in [1, 2, 3, 4]
-            }
+            # Domain istatistikleri
+            avg_domain_size = sum(len(d) for d in self.domains.values()) / len(self.domains) if self.domains else 0
+            print(f"📊 Ortalama domain büyüklüğü: {avg_domain_size:.1f} seçenek/ders")
             
-            for course in sorted_courses:
-                assigned = False
-                
-                # Bu dersin hangi sınıflara ait olduğunu al
-                course_grades = course.get_grade_levels()
-                
-                # Günleri bu dersin sınıf seviyeleri için en az yoğun olandan başlayarak sırala
-                def get_grade_load(date):
-                    """Bu tarihte, dersin sınıf seviyelerindeki toplam yük"""
-                    total_load = 0
-                    for grade in course_grades:
-                        total_load += exams_per_grade_per_day[grade][date]
-                    return total_load
-                
-                sorted_dates = sorted(all_dates, key=lambda d: (get_grade_load(d), exams_per_day[d]))
-                
-                for current_date in sorted_dates:
-                    if assigned:
-                        break
-                    
-                    # Günde maksimum sınav sayısını kontrol et
-                    if exams_per_day[current_date] >= len(self.time_slots) // 2:
-                        continue
-                    
-                    # Bu sınıf seviyesi için günde çok fazla sınav var mı kontrol et
-                    max_grade_exams_today = max(exams_per_grade_per_day[g][current_date] for g in course_grades)
-                    if max_grade_exams_today >= 4:  # Bir sınıf için günde max 4 sınav
-                        continue
-                    
-                    # Her zaman slotu için deneme
-                    for exam_time in self.time_slots:
-                        # Hoca bu saatte müsait mi kontrol et
-                        if not self._is_instructor_available(course, current_date, exam_time):
-                            continue  # Bu saatte müsait değil, diğer saate geç
-                        
-                        end_time = self._calculate_end_time(exam_time, course.exam_duration)
-                        
-                        # Zaman aralığı kontrolü
-                        if end_time.hour > Config.EXAM_END_HOUR or (end_time.hour == Config.EXAM_END_HOUR and end_time.minute > 0):
-                            continue
-                        
-                        # Derslik bulma
-                        classroom = self._find_available_classroom(course, current_date, exam_time, end_time)
-                        
-                        if classroom:
-                            # Çakışma kontrolü
-                            if self._check_conflicts(course, current_date, exam_time, end_time, classroom['id']):
-                                continue
-                            
-                            # Planlamayı ekle
-                            self.schedule.append({
-                                'course_id': course.id,
-                                'date': current_date,
-                                'time': exam_time,
-                                'end_time': end_time,
-                                'classroom_id': classroom['id']
-                            })
-                            
-                            # Gün sayacını artır
-                            exams_per_day[current_date] += 1
-                            
-                            # Her sınıf seviyesi için sayacı artır (YENI!)
-                            for grade in course_grades:
-                                exams_per_grade_per_day[grade][current_date] += 1
-                            
-                            assigned = True
-                            break
-                
-                if not assigned:
-                    self.unassigned.append(course.id)
+            # 3. CSP'yi çöz (Backtracking)
+            print("\n🎯 Backtracking ile planlama başlıyor...")
+            success = self._backtrack()
             
-            return {
-                'success': True,
-                'schedule': self.schedule,
-                'unassigned': len(self.unassigned),
-                'message': f'{len(self.schedule)} sınav planlandı, {len(self.unassigned)} ders planlanamadı.'
-            }
+            if success:
+                # Başarılı - assignment'ı schedule formatına çevir
+                schedule = self._assignment_to_schedule()
+                print(f"\n✅ BAŞARILI! {len(schedule)} sınav planlandı")
+                return {
+                    'success': True,
+                    'schedule': schedule,
+                    'unassigned': 0,
+                    'message': f'{len(schedule)} sınav başarıyla planlandı (CSP algoritması)'
+                }
+            else:
+                # Başarısız - planlanabilenleri kaydet
+                schedule = self._assignment_to_schedule()
+                unassigned_count = len(self.variables) - len(schedule)
+                print(f"\n⚠️  KISMİ BAŞARI: {len(schedule)} sınav planlandı, {unassigned_count} ders planlanamadı")
+                return {
+                    'success': False,
+                    'schedule': schedule,
+                    'unassigned': unassigned_count,
+                    'message': f'{len(schedule)} sınav planlandı, {unassigned_count} ders planlanamadı (CSP)'
+                }
         
         except Exception as e:
+            print(f"\n❌ HATA: {str(e)}")
             return {
                 'success': False,
                 'schedule': [],
-                'unassigned': len(self.unassigned),
-                'message': str(e)
+                'unassigned': len(self.variables),
+                'message': f'Planlama hatası: {str(e)}'
             }
     
-    def _is_instructor_available(self, course, check_date, check_time):
+    def _initialize_domains(self):
+        """Her ders için başlangıç domain'ini oluştur"""
+        for course in self.variables:
+            domain = []
+            for date in self.all_dates:
+                for start_time in self.time_slots:
+                    # Sınav süresi kontrolü
+                    end_time = self._calculate_end_time(start_time, course.exam_duration)
+                    if end_time.hour > Config.EXAM_END_HOUR or (end_time.hour == Config.EXAM_END_HOUR and end_time.minute > 0):
+                        continue
+                    
+                    # Her derslik için kontrol
+                    for classroom in self.classrooms:
+                        if classroom.capacity >= course.student_count:
+                            domain.append((date, start_time, end_time, classroom.id))
+            
+            self.domains[course.id] = domain
+    
+    def _filter_domains(self):
+        """Domain'leri kısıtlamalara göre filtrele (Forward Checking)"""
+        for course in self.variables:
+            filtered_domain = []
+            for (date, start_time, end_time, classroom_id) in self.domains[course.id]:
+                # Hoca müsaitliği kontrolü
+                if not self._is_instructor_available(course, date, start_time):
+                    continue
+                
+                # Derslik müsaitliği (sadece kendisi için)
+                if not self.classrooms or not any(c.id == classroom_id for c in self.classrooms):
+                    continue
+                
+                filtered_domain.append((date, start_time, end_time, classroom_id))
+            
+            self.domains[course.id] = filtered_domain
+    
+    def _backtrack(self) -> bool:
         """
-        Hoca belirli bir tarihte ve saatte müsait mi?
-        
-        Args:
-            course: Course object
-            check_date: Kontrol edilecek tarih
-            check_time: Kontrol edilecek saat
+        Backtracking algoritması - Recursive CSP çözücü
         
         Returns:
-            bool: True ise müsait, False ise müsait değil
+            bool: Tüm dersler atandıysa True, yoksa False
         """
+        # Tüm dersler atandı mı?
+        if len(self.assignment) == len(self.variables):
+            return True
+        
+        # Heuristic: Bir sonraki atanacak dersi seç (MRV + Degree)
+        course = self._select_unassigned_variable()
+        
+        if course is None:
+            return False
+        
+        # Domain boş mu kontrol et
+        if course.id not in self.domains or not self.domains[course.id]:
+            return False
+        
+        # Heuristic: Value ordering (Least Constraining Value)
+        ordered_values = self._order_domain_values(course)
+        
+        for value in ordered_values:
+            date, start_time, end_time, classroom_id = value
+            
+            # Bu atama consistent mi?
+            if self._is_consistent(course, date, start_time, end_time, classroom_id):
+                # Atamayı yap
+                self.assignment[course.id] = (date, start_time, end_time, classroom_id)
+                
+                # Forward checking: Domain'leri güncelle
+                removed = self._forward_check(course, date, start_time, end_time, classroom_id)
+                
+                # Recursive backtrack
+                result = self._backtrack()
+                
+                if result:
+                    return True
+                
+                # Backtrack: Atamayı geri al
+                del self.assignment[course.id]
+                self._restore_domains(removed)
+        
+        return False
+    
+    def _select_unassigned_variable(self):
+        """
+        MRV (Minimum Remaining Values) + Degree Heuristic
+        En az seçeneği olan ve en çok kısıtlamaya sahip dersi seç
+        """
+        unassigned = [c for c in self.variables if c.id not in self.assignment]
+        
+        if not unassigned:
+            return None
+        
+        # MRV: En az domain'e sahip olanı bul
+        min_domain_size = min(len(self.domains.get(c.id, [])) for c in unassigned)
+        mrv_candidates = [c for c in unassigned if len(self.domains.get(c.id, [])) == min_domain_size]
+        
+        if len(mrv_candidates) == 1:
+            return mrv_candidates[0]
+        
+        # Degree Heuristic: En çok kısıtlamaya sahip olanı seç
+        # (Öğrenci sayısı fazla olan, çünkü daha az dersliğe sığar)
+        return max(mrv_candidates, key=lambda c: (c.student_count, -c.exam_duration))
+    
+    def _order_domain_values(self, course):
+        """
+        Least Constraining Value Heuristic
+        En az kısıtlama yaratan değerleri önce dene
+        
+        Sıralama kriterleri:
+        1. En az yoğun günler öncelikli
+        2. Derslik verimliliği (büyük derslikler büyük sınıflar için)
+        3. Rastgele karışım (doğal dağılım için)
+        """
+        domain = self.domains.get(course.id, [])
+        
+        if not domain:
+            return []
+        
+        # Her value için bir score hesapla
+        value_scores = []
+        for value in domain:
+            date, start_time, end_time, classroom_id = value
+            score = self._calculate_value_score(date, start_time, classroom_id, course)
+            value_scores.append((value, score))
+        
+        # Score'a göre sırala (küçükten büyüğe, en az kısıtlayıcı önce)
+        value_scores.sort(key=lambda x: x[1])
+        
+        # Rastgelelik ekle: Her score grubu içinde karıştır
+        # Böylece benzer değerdeki seçenekler rastgele seçilir
+        result = []
+        score_groups = {}
+        
+        for value, score in value_scores:
+            score_int = int(score)  # Skoru tam sayıya yuvarla
+            if score_int not in score_groups:
+                score_groups[score_int] = []
+            score_groups[score_int].append(value)
+        
+        # Her grubu karıştır ve sırayla ekle
+        for score in sorted(score_groups.keys()):
+            group = score_groups[score]
+            random.shuffle(group)  # Rastgele karıştır
+            result.extend(group)
+        
+        return result
+    
+    def _calculate_value_score(self, date, start_time, classroom_id, course) -> float:
+        """
+        Bir value'nun ne kadar kısıtlayıcı olduğunu hesapla
+        Düşük score = daha az kısıtlayıcı (tercih edilir)
+        """
+        score = 0.0
+        
+        # 1. O gündeki sınav yoğunluğu (az yoğun günler tercih edilir)
+        exams_on_date = sum(1 for v in self.assignment.values() if v[0] == date)
+        score += exams_on_date * 10
+        
+        # 2. Derslik büyüklüğü (büyük derslikler daha kısıtlayıcı, küçük dersler için rezerve et)
+        classroom = next((c for c in self.classrooms if c.id == classroom_id), None)
+        if classroom:
+            # Kapasite oranı: daha büyük derslik = daha yüksek score
+            capacity_ratio = (classroom.capacity - course.student_count) / classroom.capacity
+            score += capacity_ratio * 5
+        
+        # 3. Rastgele faktör (aynı score'larda doğal varyasyon için)
+        score += random.uniform(0, 2)
+        
+        return score
+    
+    def _is_consistent(self, course, date, start_time, end_time, classroom_id) -> bool:
+        """
+        Bu atama mevcut assignment ile consistent mi?
+        Tüm kısıtlamaları kontrol et
+        """
+        # Daha önceki atamalarla çakışma kontrolü
+        for assigned_course_id, (assigned_date, assigned_start, assigned_end, assigned_classroom) in self.assignment.items():
+            assigned_course = next((c for c in self.variables if c.id == assigned_course_id), None)
+            if not assigned_course:
+                continue
+            
+            # Aynı gün mü?
+            if assigned_date != date:
+                continue
+            
+            # Zaman çakışması var mı?
+            if not (end_time <= assigned_start or start_time >= assigned_end):
+                # KISITLAMA 2: Aynı derslikte çakışma
+                if assigned_classroom == classroom_id:
+                    return False
+                
+                # KISITLAMA 3: Öğrenci çakışması (aynı bölüm)
+                if self._check_student_conflict(course, assigned_course):
+                    return False
+                
+                # KISITLAMA 5: Hoca çakışması
+                if course.instructor_id == assigned_course.instructor_id:
+                    return False
+        
+        return True
+    
+    def _check_student_conflict(self, course1, course2) -> bool:
+        """
+        İki ders arasında öğrenci çakışması var mı?
+        
+        Mantık:
+        1. Aynı sınıf seviyesi (year_level) dersleri çakışır
+        2. NULL (ortak/seçmeli) dersler TÜM sınıflarla çakışır
+        3. Farklı sınıf seviyeleri çakışmaz
+        """
+        # Sınıf seviyesi kontrolü
+        year1 = course1.year_level
+        year2 = course2.year_level
+        
+        # Eğer ikisi de aynı sınıf seviyesinde -> ÇAKIŞIR
+        if year1 is not None and year2 is not None and year1 == year2:
+            return True
+        
+        # Eğer biri NULL (ortak/seçmeli) ise -> TÜM SINIFL ARLA ÇAKIŞIR
+        if year1 is None or year2 is None:
+            return True
+        
+        # Farklı sınıf seviyeleri -> ÇAKIŞMAZ
+        if year1 != year2:
+            return False
+        
+        # Ek kontrol: Aynı bölümün dersleri mi?
+        if hasattr(course1, 'departments') and hasattr(course2, 'departments'):
+            dept1_ids = set(d.id for d in course1.departments)
+            dept2_ids = set(d.id for d in course2.departments)
+            if dept1_ids & dept2_ids:  # Kesişim var mı?
+                return True
+        
+        # Gelişmiş kontrol: Gerçek öğrenci kayıtları
+        try:
+            common = db.session.query(StudentCourse).filter(
+                StudentCourse.course_id == course1.id
+            ).filter(
+                StudentCourse.student_id.in_(
+                    db.session.query(StudentCourse.student_id).filter(
+                        StudentCourse.course_id == course2.id
+                    )
+                )
+            ).first()
+            return common is not None
+        except:
+            return False
+    
+    def _forward_check(self, course, date, start_time, end_time, classroom_id) -> Dict:
+        """
+        Forward Checking: Bu atamadan etkilenen domain'leri güncelle
+        
+        Returns:
+            dict: Geri alınabilmesi için silinen değerler
+        """
+        removed = {}
+        
+        for other_course in self.variables:
+            if other_course.id in self.assignment or other_course.id == course.id:
+                continue
+            
+            to_remove = []
+            for value in self.domains.get(other_course.id, []):
+                other_date, other_start, other_end, other_classroom = value
+                
+                # Aynı gün mü?
+                if other_date != date:
+                    continue
+                
+                # Zaman çakışması var mı?
+                if not (other_end <= start_time or other_start >= end_time):
+                    # Aynı derslik mi?
+                    if other_classroom == classroom_id:
+                        to_remove.append(value)
+                        continue
+                    
+                    # Öğrenci çakışması var mı?
+                    if self._check_student_conflict(course, other_course):
+                        to_remove.append(value)
+                        continue
+                    
+                    # Hoca çakışması var mı?
+                    if course.instructor_id == other_course.instructor_id:
+                        to_remove.append(value)
+                        continue
+            
+            if to_remove:
+                removed[other_course.id] = to_remove
+                for val in to_remove:
+                    if val in self.domains[other_course.id]:
+                        self.domains[other_course.id].remove(val)
+        
+        return removed
+    
+    def _restore_domains(self, removed: Dict):
+        """Forward checking'de silinen değerleri geri ekle"""
+        for course_id, values in removed.items():
+            if course_id in self.domains:
+                self.domains[course_id].extend(values)
+    
+    def _is_instructor_available(self, course, check_date, check_time) -> bool:
+        """Hoca belirli bir tarihte ve saatte müsait mi?"""
         instructor = course.instructor
         if not instructor:
-            return True  # Hoca yoksa varsayılan olarak müsait
+            return True
         
         special_condition = instructor.special_conditions
         if not special_condition:
-            return True  # Özel durum yoksa varsayılan olarak müsait
+            return True
         
-        # Gün + Saat kontrolü (birlikte)
         return special_condition.is_available(check_date, check_time)
     
     def _calculate_end_time(self, start_time, duration_minutes):
@@ -195,105 +452,15 @@ class ExamScheduler:
         end_datetime = start_datetime + timedelta(minutes=duration_minutes)
         return end_datetime.time()
     
-    def _find_available_classroom(self, course, exam_date, exam_time, end_time):
-        """Uygun derslik bul"""
-        # Önce tek derslik yeterli mi kontrol et
-        for classroom in self.classrooms:
-            if classroom.capacity >= course.student_count:
-                if self._is_classroom_available(classroom.id, exam_date, exam_time, end_time):
-                    return {'id': classroom.id, 'capacity': classroom.capacity, 'combined': False}
-        
-        # Tek derslik yeterli değilse, birleştirilmiş derslikler dene
-        # (Bu özellik daha gelişmiş bir algoritma gerektirir)
-        # Şimdilik None döndür
-        return None
-    
-    def _is_classroom_available(self, classroom_id, exam_date, exam_time, end_time):
-        """Derslik belirli bir zaman diliminde müsait mi?"""
-        # Mevcut planlamada kontrol et
-        for scheduled in self.schedule:
-            if (scheduled['classroom_id'] == classroom_id and 
-                scheduled['date'] == exam_date):
-                # Zaman çakışması kontrolü
-                if not (end_time <= scheduled['time'] or exam_time >= scheduled['end_time']):
-                    return False
-        
-        return True
-    
-    def _check_conflicts(self, course, exam_date, exam_time, end_time, classroom_id):
-        """
-        Çakışma kontrolü - TÜM kısıtlamaları kontrol eder
-        
-        Kontrol edilen kısıtlamalar:
-        1. Bir ders için birden fazla sınav saati atanamaz
-        2. Bir derslikte aynı anda birden fazla sınav yapılamaz
-        3. Bir öğrencinin aynı saatte iki sınavı olamaz
-        4. Hoca aynı anda iki sınavda olamaz
-        """
-        
-        # KISITLAMA 1: Aynı ders için başka bir sınav var mı?
-        for scheduled in self.schedule:
-            if scheduled['course_id'] == course.id:
-                return True  # Bu ders zaten planlanmış
-        
-        # KISITLAMA 2: Aynı derslikte aynı anda başka sınav var mı?
-        for scheduled in self.schedule:
-            if (scheduled['classroom_id'] == classroom_id and 
-                scheduled['date'] == exam_date):
-                # Zaman çakışması kontrolü
-                if not (end_time <= scheduled['time'] or exam_time >= scheduled['end_time']):
-                    return True  # Derslik dolu
-        
-        # KISITLAMA 3: Öğrenci çakışması kontrolü
-        # Aynı bölümün derslerini aynı saate koyma (temel kontrol)
-        for scheduled in self.schedule:
-            if scheduled['date'] == exam_date:
-                # Zaman çakışması var mı?
-                if not (end_time <= scheduled['time'] or exam_time >= scheduled['end_time']):
-                    # Aynı bölümden mi?
-                    scheduled_course = next((c for c in self.courses if c.id == scheduled['course_id']), None)
-                    if scheduled_course and scheduled_course.department_id == course.department_id:
-                        return True  # Aynı bölüm öğrencileri çakışır
-        
-        # KISITLAMA 3 (Gelişmiş): StudentCourse tablosundan gerçek öğrenci çakışması kontrolü
-        # Not: Bu kontrol veritabanı sorgusu gerektirir, performans için opsiyonel
-        try:
-            for scheduled in self.schedule:
-                if scheduled['date'] == exam_date:
-                    # Zaman çakışması var mı?
-                    if not (end_time <= scheduled['time'] or exam_time >= scheduled['end_time']):
-                        # İki dersi de alan ortak öğrenci var mı?
-                        # Bu sorgu StudentCourse tablosunda ortak öğrenci arar
-                        common_students = db.session.query(StudentCourse).filter(
-                            StudentCourse.course_id == course.id
-                        ).filter(
-                            StudentCourse.student_id.in_(
-                                db.session.query(StudentCourse.student_id).filter(
-                                    StudentCourse.course_id == scheduled['course_id']
-                                )
-                            )
-                        ).first()
-                        
-                        if common_students:
-                            return True  # Ortak öğrenci var, çakışma!
-        except:
-            # Veritabanı hatası durumunda temel kontrole devam et
-            pass
-        
-        # KISITLAMA 5: Aynı hoca için çakışma kontrolü
-        # Hoca aynı anda iki sınavda gözetmenlik yapamaz
-        for scheduled in self.schedule:
-            if scheduled['date'] == exam_date:
-                # Zaman çakışması var mı?
-                if not (end_time <= scheduled['time'] or exam_time >= scheduled['end_time']):
-                    # Aynı hoca mı?
-                    scheduled_course = next((c for c in self.courses if c.id == scheduled['course_id']), None)
-                    if scheduled_course and scheduled_course.instructor_id == course.instructor_id:
-                        return True  # Hoca çakışması
-        
-        return False  # Çakışma yok, uygun
-
-
-
-
-
+    def _assignment_to_schedule(self) -> List[Dict]:
+        """Assignment'ı schedule formatına çevir"""
+        schedule = []
+        for course_id, (date, start_time, end_time, classroom_id) in self.assignment.items():
+            schedule.append({
+                'course_id': course_id,
+                'date': date,
+                'time': start_time,
+                'end_time': end_time,
+                'classroom_id': classroom_id
+            })
+        return schedule

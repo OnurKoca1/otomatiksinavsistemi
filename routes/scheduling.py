@@ -26,6 +26,17 @@ def generate_schedule():
         end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
         department_ids = request.form.getlist('department_ids')
         
+        # Mevcut kayıt kontrolü
+        existing_count = ExamSchedule.query.filter(
+            ExamSchedule.exam_date >= start_date,
+            ExamSchedule.exam_date <= end_date,
+            ExamSchedule.status == 'scheduled'
+        ).count()
+        
+        if existing_count > 0:
+            flash(f'⚠️ UYARI: Bu tarih aralığında {existing_count} mevcut sınav kaydı var! Lütfen önce mevcut programı temizleyin.', 'warning')
+            return redirect(url_for('scheduling.index'))
+        
         # Sınavı olan dersleri getir
         courses_query = Course.query.filter_by(has_exam=True)
         if department_ids:
@@ -49,10 +60,6 @@ def generate_schedule():
         schedule_result = scheduler.generate_schedule()
         
         if schedule_result['success']:
-            # Mevcut planlanmış sınavları temizle (isteğe bağlı)
-            if request.form.get('clear_existing') == 'yes':
-                ExamSchedule.query.filter_by(status='scheduled').delete()
-            
             # Yeni planlamayı kaydet
             scheduled_count = 0
             for exam in schedule_result['schedule']:
@@ -68,7 +75,7 @@ def generate_schedule():
                 scheduled_count += 1
             
             db.session.commit()
-            flash(f'Başarıyla {scheduled_count} sınav planlandı. {schedule_result["unassigned"]} ders planlanamadı.', 'success')
+            flash(f'✅ Başarıyla {scheduled_count} sınav planlandı. {schedule_result["unassigned"]} ders planlanamadı.', 'success')
         else:
             flash(f'Planlama başarısız: {schedule_result["message"]}', 'danger')
         

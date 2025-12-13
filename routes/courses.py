@@ -63,14 +63,6 @@ def add_course():
             flash('En az bir bölüm seçmelisiniz.', 'danger')
             return render_template('courses/form.html', form=form, title='Yeni Ders Ekle', all_departments=all_departments)
         
-        # Sınıf seviyesi kontrolü
-        selected_grade_levels = request.form.getlist('grade_levels')
-        if not selected_grade_levels:
-            flash('En az bir sınıf seviyesi seçmelisiniz.', 'danger')
-            return render_template('courses/form.html', form=form, title='Yeni Ders Ekle', all_departments=all_departments)
-        
-        grade_levels_int = [int(level) for level in selected_grade_levels]
-        
         course = Course(
             code=form.code.data,
             name=form.name.data,
@@ -78,8 +70,8 @@ def add_course():
             student_count=form.student_count.data,
             exam_duration=form.exam_duration.data,
             exam_type=form.exam_type.data,
-            grade_levels=grade_levels_int,
             has_exam=form.has_exam.data,
+            year_level=form.year_level.data,
             department_id=int(selected_dept_ids[0]) if selected_dept_ids else None  # İlk bölümü referans olarak tut
         )
         
@@ -140,22 +132,14 @@ def edit_course(course_id):
             flash('En az bir bölüm seçmelisiniz.', 'danger')
             return render_template('courses/form.html', form=form, title='Ders Düzenle', course=course, all_departments=all_departments)
         
-        # Sınıf seviyesi kontrolü
-        selected_grade_levels = request.form.getlist('grade_levels')
-        if not selected_grade_levels:
-            flash('En az bir sınıf seviyesi seçmelisiniz.', 'danger')
-            return render_template('courses/form.html', form=form, title='Ders Düzenle', course=course, all_departments=all_departments)
-        
-        grade_levels_int = [int(level) for level in selected_grade_levels]
-        
         course.code = form.code.data
         course.name = form.name.data
         course.instructor_id = form.instructor_id.data
         course.student_count = form.student_count.data
         course.exam_duration = form.exam_duration.data
         course.exam_type = form.exam_type.data
-        course.grade_levels = grade_levels_int
         course.has_exam = form.has_exam.data
+        course.year_level = form.year_level.data
         course.department_id = int(selected_dept_ids[0]) if selected_dept_ids else None
         
         # Bölüm seçimini güncelle

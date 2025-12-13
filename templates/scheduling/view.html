@@ -144,43 +144,51 @@
         {% if exams %}
         <!-- Takvim Görünümü -->
         <div class="calendar-view" id="calendarView">
+            {% set ns = namespace(dates=[]) %}
+            {% for exam in exams %}
+                {% if exam.exam_date not in ns.dates %}
+                    {% set _ = ns.dates.append(exam.exam_date) %}
+                {% endif %}
+            {% endfor %}
+            {% set sorted_dates = ns.dates|sort %}
+            
+            {% if sorted_dates|length > 0 %}
             <table class="table table-bordered calendar-table">
                 <thead>
                     <tr>
                         <th class="time-column">Saat</th>
-                        <th>Pazartesi</th>
-                        <th>Salı</th>
-                        <th>Çarşamba</th>
-                        <th>Perşembe</th>
-                        <th>Cuma</th>
-                        <th>Cumartesi</th>
-                        <th>Pazar</th>
+                        {% for date in sorted_dates %}
+                        <th style="min-width: 150px;">
+                            {{ date.strftime('%d.%m.%Y') }}<br>
+                            <small>{{ {'Monday': 'Pazartesi', 'Tuesday': 'Salı', 'Wednesday': 'Çarşamba', 'Thursday': 'Perşembe', 'Friday': 'Cuma', 'Saturday': 'Cumartesi', 'Sunday': 'Pazar'}[date.strftime('%A')] }}</small>
+                        </th>
+                        {% endfor %}
                     </tr>
                 </thead>
                 <tbody>
-                    {% set ns = namespace(calendar={}) %}
+                    {% set ns2 = namespace(calendar={}) %}
                     {% for exam in exams %}
-                        {% set day_name = exam.exam_date.strftime('%A') %}
-                        {% set turkish_day = {'Monday': 'Pazartesi', 'Tuesday': 'Salı', 'Wednesday': 'Çarşamba', 'Thursday': 'Perşembe', 'Friday': 'Cuma', 'Saturday': 'Cumartesi', 'Sunday': 'Pazar'}[day_name] %}
+                        {% set date_str = exam.exam_date.strftime('%Y-%m-%d') %}
                         {% set hour = exam.exam_time.strftime('%H:00') %}
-                        {% set key = hour + '_' + turkish_day %}
-                        {% if key not in ns.calendar %}
-                            {% set _ = ns.calendar.update({key: []}) %}
+                        {% set key = hour + '_' + date_str %}
+                        {% if key not in ns2.calendar %}
+                            {% set _ = ns2.calendar.update({key: []}) %}
                         {% endif %}
-                        {% set _ = ns.calendar[key].append(exam) %}
+                        {% set _ = ns2.calendar[key].append(exam) %}
                     {% endfor %}
                     
-                    {% for hour in range(8, 22) %}
+                    {% for hour in range(8, 18) %}
                     <tr>
                         <td class="time-column">{{ '%02d:00'|format(hour) }}</td>
-                        {% for day in ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'] %}
-                        {% set key = '%02d:00'|format(hour) + '_' + day %}
-                        <td class="calendar-cell {% if key not in ns.calendar %}empty-cell{% endif %}">
-                            {% if key in ns.calendar %}
-                                {% for exam in ns.calendar[key] %}
+                        {% for date in sorted_dates %}
+                        {% set date_str = date.strftime('%Y-%m-%d') %}
+                        {% set key = '%02d:00'|format(hour) + '_' + date_str %}
+                        <td class="calendar-cell {% if key not in ns2.calendar %}empty-cell{% endif %}">
+                            {% if key in ns2.calendar %}
+                                {% for exam in ns2.calendar[key] %}
                                 <div class="exam-card" data-bs-toggle="modal" data-bs-target="#examModal{{ exam.id }}">
                                     <div class="exam-code">{{ exam.course.code }}</div>
-                                    <div>{{ exam.course.name[:25] }}{% if exam.course.name|length > 25 %}...{% endif %}</div>
+                                    <div>{{ exam.course.name[:20] }}{% if exam.course.name|length > 20 %}...{% endif %}</div>
                                     <div class="exam-classroom">
                                         <i class="bi bi-geo-alt"></i> {{ exam.classroom.name }}
                                     </div>
@@ -196,6 +204,9 @@
                     {% endfor %}
                 </tbody>
             </table>
+            {% else %}
+            <p class="text-muted text-center py-3">Sınav verisi bulunamadı.</p>
+            {% endif %}
         </div>
 
         <!-- Liste Görünümü -->

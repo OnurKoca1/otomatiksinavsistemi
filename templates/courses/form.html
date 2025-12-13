@@ -88,6 +88,21 @@
                         </div>
                         
                         <div class="col-md-4 mb-3">
+                            {{ form.year_level.label(class="form-label") }}
+                            {{ form.year_level(class="form-select") }}
+                            {% if form.year_level.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.year_level.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                <i class="bi bi-info-circle"></i> Boş bırakılırsa ortak/seçmeli (tüm sınıflar)
+                            </small>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
                             {{ form.exam_duration.label(class="form-label") }}
                             {{ form.exam_duration(class="form-select") }}
                             {% if form.exam_duration.errors %}
@@ -98,8 +113,10 @@
                                 </div>
                             {% endif %}
                         </div>
-                        
-                        <div class="col-md-4 mb-3">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
                             {{ form.exam_type.label(class="form-label") }}
                             {{ form.exam_type(class="form-select") }}
                             {% if form.exam_type.errors %}
@@ -110,29 +127,6 @@
                                 </div>
                             {% endif %}
                         </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Sınıf Seviyeleri <span class="text-danger">*</span></label>
-                        <div class="border rounded p-3">
-                            <div class="row">
-                                {% for level in [1, 2, 3, 4] %}
-                                <div class="col-md-3">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="grade_levels" 
-                                               value="{{ level }}" id="grade_{{ level }}"
-                                               {% if course and course.grade_levels and level in course.grade_levels %}checked{% endif %}>
-                                        <label class="form-check-label" for="grade_{{ level }}">
-                                            {{ level }}. Sınıf
-                                        </label>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                        <small class="form-text text-muted">
-                            <i class="bi bi-info-circle"></i> Bu dersi hangi sınıflar alabilir? (Çoklu seçim yapabilirsiniz)
-                        </small>
                     </div>
                     
                     <div class="mb-3 form-check">

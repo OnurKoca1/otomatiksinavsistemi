@@ -2,7 +2,6 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, time, date
-import json
 
 db = SQLAlchemy()
 
@@ -100,25 +99,9 @@ class Course(db.Model):
     student_count = db.Column(db.Integer, nullable=False, default=0)
     exam_duration = db.Column(db.Integer, nullable=False, default=60)
     exam_type = db.Column(db.String(50), nullable=False, default='yazılı')
-    grade_levels = db.Column(db.JSON)  # Birden fazla sınıf olabilir: [1, 2, 3, 4]
     has_exam = db.Column(db.Boolean, default=True)
+    year_level = db.Column(db.Integer, nullable=True)  # 1, 2, 3, 4 veya NULL (ortak/seçmeli)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    def get_grade_levels(self):
-        """Sınıf seviyelerini liste olarak döndür"""
-        if self.grade_levels:
-            return sorted(self.grade_levels)
-        return [1]  # Varsayılan 1. sınıf
-    
-    def get_grade_levels_text(self):
-        """Sınıf seviyelerini metin olarak döndür"""
-        levels = self.get_grade_levels()
-        if len(levels) == 4:
-            return "Tüm Sınıflar"
-        elif len(levels) == 1:
-            return f"{levels[0]}. Sınıf"
-        else:
-            return ", ".join([f"{l}. Sınıf" for l in levels])
     
     # Many-to-Many ilişki: Bir ders birden fazla bölüme ait olabilir
     departments = db.relationship('Department', secondary=course_departments, backref=db.backref('department_courses', lazy='dynamic'))
@@ -131,6 +114,12 @@ class Course(db.Model):
         if not self.departments:
             return 'Bölüm atanmamış'
         return ', '.join([dept.name for dept in self.departments])
+    
+    def get_year_level_display(self):
+        """Sınıf seviyesi gösterimi"""
+        if self.year_level is None:
+            return 'Ortak/Seçmeli'
+        return f'{self.year_level}. Sınıf'
 
 class Classroom(db.Model):
     """Derslik modeli"""
@@ -144,8 +133,6 @@ class Classroom(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     exam_schedules = db.relationship('ExamSchedule', backref='classroom', lazy='dynamic')
-    proximity_from = db.relationship('ClassroomProximity', foreign_keys='ClassroomProximity.classroom1_id', backref='classroom1', lazy='dynamic')
-    proximity_to = db.relationship('ClassroomProximity', foreign_keys='ClassroomProximity.classroom2_id', backref='classroom2', lazy='dynamic')
 
 class SpecialCondition(db.Model):
     """Özel durumlar modeli (Hoca müsaitlik durumları)"""
@@ -235,23 +222,4 @@ class StudentCourse(db.Model):
     __table_args__ = (
         db.UniqueConstraint('student_id', 'course_id', name='unique_student_course'),
     )
-
-class ClassroomProximity(db.Model):
-    """Derslik yakınlık bilgisi modeli"""
-    __tablename__ = 'classroom_proximity'
-    
-    id = db.Column(db.Integer, primary_key=True)
-    classroom1_id = db.Column(db.Integer, db.ForeignKey('classrooms.id', ondelete='CASCADE'), nullable=False)
-    classroom2_id = db.Column(db.Integer, db.ForeignKey('classrooms.id', ondelete='CASCADE'), nullable=False)
-    distance_rating = db.Column(db.Integer, default=1)  # 1-5 arası, 1 en yakın
-    notes = db.Column(db.Text)
-    
-    __table_args__ = (
-        db.UniqueConstraint('classroom1_id', 'classroom2_id', name='unique_proximity'),
-        db.CheckConstraint('classroom1_id != classroom2_id', name='check_different_classrooms'),
-    )
-
-
-
-
 

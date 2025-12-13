@@ -28,10 +28,4 @@ class Config:
     # Planlama ayarları
     EXAM_START_HOUR = 9  # Sınavların başlayabileceği en erken saat
     EXAM_END_HOUR = 17   # Sınavların başlayabileceği en geç saat
-    EXAM_TIME_SLOTS = [30, 60, 90, 120]  # Geçerli sınav süreleri (dakika)
-    EXAM_BREAK_TIME = 15  # Sınavlar arası minimum bekleme süresi (dakika)
-
-
-
-
 
