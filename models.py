@@ -1,3 +1,7 @@
+"""
+Veritabanı Modelleri
+SQLAlchemy ORM modelleri: User, Faculty, Department, Course, Instructor, Classroom, ExamSchedule
+"""
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -6,7 +10,7 @@ from datetime import datetime, time, date
 db = SQLAlchemy()
 
 class User(UserMixin, db.Model):
-    """Kullanıcı modeli"""
+    """Kullanıcı modeli - Roller: admin, department_officer, instructor, student"""
     __tablename__ = 'users'
     
     id = db.Column(db.Integer, primary_key=True)
@@ -32,15 +36,19 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
     
     def is_admin(self):
+        """Admin rolü kontrolü"""
         return self.role == 'admin'
     
     def is_department_officer(self):
+        """Bölüm yetkilisi rolü kontrolü"""
         return self.role == 'department_officer'
     
     def is_instructor(self):
+        """Öğretim üyesi rolü kontrolü"""
         return self.role == 'instructor'
     
     def is_student(self):
+        """Öğrenci rolü kontrolü"""
         return self.role == 'student'
 
 class Faculty(db.Model):
@@ -110,10 +118,10 @@ class Course(db.Model):
     student_courses = db.relationship('StudentCourse', backref='course', lazy='dynamic', cascade='all, delete-orphan')
     
     def get_department_names(self):
-        """Bölüm adlarını virgülle ayrılmış string olarak döndür"""
+        """Bölüm adlarını virgülle ayrılmış string olarak döndür (fakülte bilgisi ile)"""
         if not self.departments:
             return 'Bölüm atanmamış'
-        return ', '.join([dept.name for dept in self.departments])
+        return ', '.join([f"{dept.faculty.name} - {dept.name}" for dept in self.departments])
     
     def get_year_level_display(self):
         """Sınıf seviyesi gösterimi"""

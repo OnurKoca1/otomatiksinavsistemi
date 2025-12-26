@@ -31,7 +31,7 @@
                         <td><span class="badge bg-primary">{{ department.code }}</span></td>
                         <td><strong>{{ department.name }}</strong></td>
                         <td>{{ department.faculty.name }}</td>
-                        <td>{{ department.courses.count() }}</td>
+                        <td>{{ department.department_courses.count() }}</td>
                         <td>{{ department.instructors.count() }}</td>
                         <td>
                             <a href="{{ url_for('departments.edit_department', department_id=department.id) }}" class="btn btn-sm btn-warning">

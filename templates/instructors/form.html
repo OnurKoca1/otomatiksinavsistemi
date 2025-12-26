@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - Üniversite Sınav Programı{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-person-plus"></i> {{ title }}</h2>
+    <a href="{{ url_for('instructors.list_instructors') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Geri
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    {{ form.username.label(class="form-label") }}
+                    {{ form.username(class="form-control") }}
+                    {% if form.username.errors %}
+                        <div class="text-danger">
+                            {% for error in form.username.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    {{ form.email.label(class="form-label") }}
+                    {{ form.email(class="form-control") }}
+                    {% if form.email.errors %}
+                        <div class="text-danger">
+                            {% for error in form.email.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    {{ form.password.label(class="form-label") }}
+                    {{ form.password(class="form-control") }}
+                    {% if form.password.errors %}
+                        <div class="text-danger">
+                            {% for error in form.password.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if instructor %}
+                        <small class="text-muted">Boş bırakılırsa şifre değiştirilmez</small>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    {{ form.full_name.label(class="form-label") }}
+                    {{ form.full_name(class="form-control") }}
+                    {% if form.full_name.errors %}
+                        <div class="text-danger">
+                            {% for error in form.full_name.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    {{ form.department_id.label(class="form-label") }}
+                    {{ form.department_id(class="form-select") }}
+                    {% if form.department_id.errors %}
+                        <div class="text-danger">
+                            {% for error in form.department_id.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if current_user.is_department_officer() %}
+                        <small class="text-muted">Sadece kendi bölümünüze kullanıcı ekleyebilirsiniz.</small>
+                    {% endif %}
+                </div>
+                {% if current_user.is_admin() %}
+                <div class="col-md-6">
+                    {{ form.role.label(class="form-label") }}
+                    {{ form.role(class="form-select") }}
+                    {% if form.role.errors %}
+                        <div class="text-danger">
+                            {% for error in form.role.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <small class="text-muted">Öğretim Üyesi veya Bölüm Yetkilisi seçebilirsiniz</small>
+                </div>
+                {% else %}
+                <input type="hidden" name="role" value="instructor">
+                {% endif %}
+            </div>
+            
+            <div class="row mb-3">
+                <div id="employeeIdField" class="col-md-6" {% if is_officer %}style="display: none;"{% endif %}>
+                    {{ form.employee_id.label(class="form-label") }}
+                    {{ form.employee_id(class="form-control") }}
+                    {% if form.employee_id.errors %}
+                        <div class="text-danger">
+                            {% for error in form.employee_id.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <small class="text-muted">Benzersiz personel numarası (Öğretim Üyesi için zorunlu)</small>
+                </div>
+                <div class="col-md-6">
+                    {{ form.title.label(class="form-label") }}
+                    {{ form.title(class="form-control", placeholder="Örn: Dr. Öğr. Üyesi, Öğr. Gör., Prof. Dr.") }}
+                    {% if form.title.errors %}
+                        <div class="text-danger">
+                            {% for error in form.title.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <small class="text-muted">Ünvan</small>
+                </div>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Kaydet
+                </button>
+                <a href="{{ url_for('instructors.list_instructors') }}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> İptal
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if current_user.is_admin() %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const roleSelect = document.getElementById('role');
+        const employeeIdField = document.getElementById('employeeIdField');
+        
+        if (roleSelect && employeeIdField) {
+            function toggleEmployeeIdField() {
+                if (roleSelect.value === 'instructor') {
+                    employeeIdField.style.display = 'block';
+                } else {
+                    employeeIdField.style.display = 'none';
+                }
+            }
+            
+            // İlk yüklemede kontrol et
+            toggleEmployeeIdField();
+            
+            // Rol değiştiğinde kontrol et
+            roleSelect.addEventListener('change', toggleEmployeeIdField);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
+

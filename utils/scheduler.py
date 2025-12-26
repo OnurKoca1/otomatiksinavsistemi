@@ -35,11 +35,12 @@ class ExamScheduler:
     6. Belirtilen sınav süresi dışında zaman planlaması yapılamaz
     """
     
-    def __init__(self, courses, classrooms, start_date, end_date):
+    def __init__(self, courses, classrooms, start_date, end_date, excluded_days=None):
         self.courses = courses
         self.classrooms = classrooms
         self.start_date = start_date
         self.end_date = end_date
+        self.excluded_days = set(excluded_days) if excluded_days else set()  # 0=Pazartesi, 6=Pazar
         
         # CSP yapıları
         self.variables = courses  # Her ders bir değişken
@@ -66,11 +67,14 @@ class ExamScheduler:
         return slots
     
     def _generate_dates(self) -> List:
-        """Tüm olası tarihleri oluştur"""
+        """Tüm olası tarihleri oluştur (hariç tutulan günler filtrelenir)"""
         dates = []
         current = self.start_date
         while current <= self.end_date:
-            dates.append(current)
+            # weekday() 0=Pazartesi, 6=Pazar döner
+            day_of_week = current.weekday()
+            if day_of_week not in self.excluded_days:
+                dates.append(current)
             current += timedelta(days=1)
         return dates
     
@@ -86,6 +90,11 @@ class ExamScheduler:
             print(f"📚 Toplam Ders Sayısı: {len(self.variables)}")
             print(f"📅 Tarih Aralığı: {self.start_date} - {self.end_date}")
             print(f"🏫 Derslik Sayısı: {len(self.classrooms)}")
+            if self.excluded_days:
+                day_names = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
+                excluded_names = [day_names[d] for d in sorted(self.excluded_days)]
+                print(f"🚫 Hariç Tutulan Günler: {', '.join(excluded_names)}")
+            print(f"📆 Kullanılabilir Gün Sayısı: {len(self.all_dates)}")
             
             # 1. Domain'leri başlat (her ders için olası kombinasyonlar)
             print("\n⚙️  Domain'ler oluşturuluyor...")
@@ -94,7 +103,7 @@ class ExamScheduler:
             # 2. Domain'leri kısıtlamalara göre filtrele
             print("🔍 Domain'ler filtreleniyor...")
             self._filter_domains()
-            
+                        
             # Domain istatistikleri
             avg_domain_size = sum(len(d) for d in self.domains.values()) / len(self.domains) if self.domains else 0
             print(f"📊 Ortalama domain büyüklüğü: {avg_domain_size:.1f} seçenek/ders")
@@ -371,13 +380,13 @@ class ExamScheduler:
         try:
             common = db.session.query(StudentCourse).filter(
                 StudentCourse.course_id == course1.id
-            ).filter(
-                StudentCourse.student_id.in_(
-                    db.session.query(StudentCourse.student_id).filter(
+                        ).filter(
+                            StudentCourse.student_id.in_(
+                                db.session.query(StudentCourse.student_id).filter(
                         StudentCourse.course_id == course2.id
-                    )
-                )
-            ).first()
+                                )
+                            )
+                        ).first()
             return common is not None
         except:
             return False

@@ -50,8 +50,6 @@
                             <i class="bi bi-person-circle"></i> {{ current_user.full_name }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="#"><i class="bi bi-person"></i> Profil</a></li>
-                            <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i> Çıkış</a></li>
                         </ul>
                     </li>
@@ -102,9 +100,6 @@
                     {% endif %}
                     <a class="nav-link {% if 'scheduling.view_schedule' in request.endpoint %}active{% endif %}" href="{{ url_for('scheduling.view_schedule') }}">
                         <i class="bi bi-calendar3"></i> Sınav Programı
-                    </a>
-                    <a class="nav-link {% if 'reports' in request.endpoint %}active{% endif %}" href="{{ url_for('reports.index') }}">
-                        <i class="bi bi-file-earmark-text"></i> Raporlar
                     </a>
                 </nav>
             </div>

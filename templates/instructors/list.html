@@ -3,15 +3,23 @@
 {% block title %}Öğretim Üyeleri - Üniversite Sınav Programı{% endblock %}
 
 {% block content %}
-<h2 class="mb-4"><i class="bi bi-person-badge"></i> Öğretim Üyeleri</h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-person-badge"></i> Öğretim Üyeleri ve Bölüm Yetkilileri</h2>
+    {% if current_user.is_admin() or current_user.is_department_officer() %}
+    <a href="{{ url_for('instructors.add_instructor') }}" class="btn btn-primary">
+        <i class="bi bi-person-plus"></i> Yeni Kullanıcı Ekle
+    </a>
+    {% endif %}
+</div>
 
 <div class="card">
     <div class="card-body">
-        {% if instructors %}
+        {% if all_users %}
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
                     <tr>
+                        <th>Rol</th>
                         <th>Ad Soyad</th>
                         <th>Personel No</th>
                         <th>Ünvan</th>
@@ -23,14 +31,21 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for instructor in instructors %}
+                    {% for item in all_users %}
                     <tr>
-                        <td>{{ instructor.user.full_name if instructor.user else 'N/A' }}</td>
-                        <td>{{ instructor.employee_id or '-' }}</td>
-                        <td>{{ instructor.title or '-' }}</td>
-                        <td>{{ instructor.department.name }}</td>
                         <td>
-                            {% if instructor.special_conditions %}
+                            {% if item.type == 'instructor' %}
+                                <span class="badge bg-primary">Öğretim Üyesi</span>
+                            {% else %}
+                                <span class="badge bg-success">Bölüm Yetkilisi</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.user.full_name if item.user else 'N/A' }}</td>
+                        <td>{{ item.employee_id or '-' }}</td>
+                        <td>{{ item.title or '-' }}</td>
+                        <td>{{ item.department.name if item.department else '-' }}</td>
+                        <td>
+                            {% if item.special_conditions %}
                                 <span class="badge bg-info">Var</span>
                             {% else %}
                                 <span class="badge bg-secondary">Yok</span>
@@ -38,9 +53,31 @@
                         </td>
                         {% if current_user.is_admin() or current_user.is_department_officer() %}
                         <td>
-                            <a href="{{ url_for('instructors.manage_special_conditions', instructor_id=instructor.id) }}" class="btn btn-sm btn-primary">
+                            <div class="d-flex gap-2 flex-wrap">
+                                {% if item.type == 'instructor' and item.instructor %}
+                                    <a href="{{ url_for('instructors.edit_instructor', instructor_id=item.instructor.id) }}" class="btn btn-sm btn-warning">
+                                        <i class="bi bi-pencil"></i> Düzenle
+                                    </a>
+                                    <a href="{{ url_for('instructors.manage_special_conditions', instructor_id=item.instructor.id) }}" class="btn btn-sm btn-primary">
                                 <i class="bi bi-gear"></i> Özel Durum
                             </a>
+                                    <form method="POST" action="{{ url_for('instructors.delete_instructor', instructor_id=item.instructor.id) }}" style="display: inline;" onsubmit="return confirm('Bu öğretim üyesini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.');">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    {# Bölüm yetkilisi için düzenleme #}
+                                    <a href="{{ url_for('instructors.edit_department_officer', user_id=item.user.id) }}" class="btn btn-sm btn-warning">
+                                        <i class="bi bi-pencil"></i> Düzenle
+                                    </a>
+                                    <form method="POST" action="{{ url_for('instructors.delete_department_officer', user_id=item.user.id) }}" style="display: inline;" onsubmit="return confirm('Bu bölüm yetkilisini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.');">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
                         </td>
                         {% endif %}
                     </tr>
@@ -49,7 +86,7 @@
             </table>
         </div>
         {% else %}
-        <p class="text-muted">Henüz öğretim üyesi eklenmemiş.</p>
+        <p class="text-muted">Henüz öğretim üyesi veya bölüm yetkilisi eklenmemiş.</p>
         {% endif %}
     </div>
 </div>

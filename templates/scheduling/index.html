@@ -23,6 +23,55 @@
             </div>
             
             <div class="mb-3">
+                <label class="form-label">Hariç Tutulacak Günler (Sınav yapılmayacak günleri seçin)</label>
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="0" id="day_0">
+                            <label class="form-check-label" for="day_0">Pazartesi</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="1" id="day_1">
+                            <label class="form-check-label" for="day_1">Salı</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="2" id="day_2">
+                            <label class="form-check-label" for="day_2">Çarşamba</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="3" id="day_3">
+                            <label class="form-check-label" for="day_3">Perşembe</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="4" id="day_4">
+                            <label class="form-check-label" for="day_4">Cuma</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="5" id="day_5">
+                            <label class="form-check-label" for="day_5">Cumartesi</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded_days" value="6" id="day_6">
+                            <label class="form-check-label" for="day_6">Pazar</label>
+                        </div>
+                    </div>
+                </div>
+                <small class="text-muted">Seçili günlerde sınav planlanmayacaktır.</small>
+            </div>
+            
+            <div class="mb-3">
                 <label class="form-label">Bölümler (Tümünü seçmek için hiçbirini seçmeyin)</label>
                 <div class="row">
                     {% for department in departments %}
@@ -44,18 +93,7 @@
                     <a href="{{ url_for('scheduling.view_schedule') }}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-calendar-check"></i> Mevcut Programı Görüntüle
                     </a>
-                </div>
             </div>
-            
-            <div class="alert alert-warning">
-                <i class="bi bi-lightbulb"></i> Planlama algoritması aşağıdaki kısıtlamalara uygun olarak çalışacaktır:
-                <ul class="mb-0 mt-2">
-                    <li>Bir ders için birden fazla sınav saati atanamaz</li>
-                    <li>Bir derslikte aynı anda birden fazla sınav yapılamaz</li>
-                    <li>Bir öğrencinin aynı saatte iki sınavı olamaz</li>
-                    <li>Sınav, derslik kapasitesinden fazla öğrenciye atanamaz</li>
-                    <li>Hoca yalnızca müsait olduğu günlerde sınava girebilir</li>
-                </ul>
             </div>
             
             <div class="d-grid gap-2 d-md-flex justify-content-md-end">

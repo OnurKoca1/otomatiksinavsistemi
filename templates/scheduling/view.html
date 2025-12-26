@@ -125,10 +125,10 @@
             </button>
         </div>
         <div>
-            <a href="{{ url_for('reports.export_pdf', department_id=request.args.get('department_id', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}" class="btn btn-sm btn-danger">
+            <a href="{{ url_for('scheduling.export_pdf', department_id=request.args.get('department_id', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}" class="btn btn-sm btn-danger">
                 <i class="bi bi-file-pdf"></i> PDF
             </a>
-            <a href="{{ url_for('reports.export_excel', department_id=request.args.get('department_id', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}" class="btn btn-sm btn-success">
+            <a href="{{ url_for('scheduling.export_excel', department_id=request.args.get('department_id', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}" class="btn btn-sm btn-success">
                 <i class="bi bi-file-excel"></i> Excel
             </a>
             {% if current_user.is_admin() %}
@@ -237,7 +237,7 @@
                             <td>{{ exam.exam_time.strftime('%H:%M') }} - {{ exam.end_time.strftime('%H:%M') }}</td>
                             <td><strong>{{ exam.course.code }}</strong></td>
                             <td>{{ exam.course.name }}</td>
-                            <td>{{ exam.course.department.name }}</td>
+                            <td>{{ exam.course.get_department_names() }}</td>
                             <td>{{ exam.course.instructor.user.full_name if exam.course.instructor and exam.course.instructor.user else 'N/A' }}</td>
                             <td>{{ exam.classroom.name }}</td>
                             <td>{{ exam.classroom.capacity }}</td>
@@ -284,7 +284,7 @@
                             </tr>
                             <tr>
                                 <th>Bölüm:</th>
-                                <td>{{ exam.course.department.faculty.name }} - {{ exam.course.department.name }}</td>
+                                <td>{{ exam.course.get_department_names() }}</td>
                             </tr>
                             <tr>
                                 <th>Öğretim Üyesi:</th>

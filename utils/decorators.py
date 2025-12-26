@@ -1,9 +1,13 @@
+"""
+Yetkilendirme Decorator'ları
+Admin ve bölüm yetkilisi kontrolü için decorator fonksiyonları
+"""
 from functools import wraps
 from flask import flash, redirect, url_for
 from flask_login import current_user
 
 def admin_required(f):
-    """Sadece admin kullanıcıların erişebileceği decorator"""
+    """Sadece admin kullanıcıların erişebileceği sayfalarda kullanılır"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not current_user.is_authenticated or not current_user.is_admin():
@@ -13,7 +17,7 @@ def admin_required(f):
     return decorated_function
 
 def department_officer_required(f):
-    """Bölüm yetkilisi veya admin kullanıcıların erişebileceği decorator"""
+    """Bölüm yetkilisi veya admin kullanıcıların erişebileceği sayfalarda kullanılır"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not current_user.is_authenticated:
@@ -24,8 +28,4 @@ def department_officer_required(f):
             return redirect(url_for('dashboard.index'))
         return f(*args, **kwargs)
     return decorated_function
-
-
-
-
 

@@ -154,8 +154,8 @@ def delete_department(department_id):
     """Bölüm silme"""
     department = Department.query.get_or_404(department_id)
     
-    # Eğer bölümde ders varsa silme
-    if department.courses.count() > 0:
+    # Eğer bölümde ders varsa silme (many-to-many ilişki üzerinden)
+    if department.department_courses.count() > 0:
         flash('Bu bölümde dersler var. Önce dersleri silin.', 'danger')
         return redirect(url_for('departments.list_departments'))
     

@@ -1,10 +1,14 @@
+"""
+Üniversite Sınav Programlama Sistemi - Yapılandırma Ayarları
+Veritabanı, Flask ve planlama ayarları
+"""
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
 class Config:
-    """Uygulama yapılandırma sınıfı"""
+    """Uygulama yapılandırma sınıfı - Veritabanı, Flask ve planlama ayarları"""
     
     # Flask ayarları
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
@@ -28,4 +32,3 @@ class Config:
     # Planlama ayarları
     EXAM_START_HOUR = 9  # Sınavların başlayabileceği en erken saat
     EXAM_END_HOUR = 17   # Sınavların başlayabileceği en geç saat
-
